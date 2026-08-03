@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Dfmea;
+use App\Models\Part;
+use App\Http\Requests\StoreDfmeaRequest;
+use App\Services\AuditService;
+use App\Services\WorkflowEngine;
+use Illuminate\Http\Request;
+
+class DfmeaController extends Controller
+{
+    protected AuditService $auditService;
+    protected WorkflowEngine $workflowEngine;
+
+    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
+    {
+        $this->auditService = $auditService;
+        $this->workflowEngine = $workflowEngine;
+    }
+
+    public function index()
+    {
+        $dfmeas = Dfmea::with('part')->paginate(15);
+        return view('dfmea.index', compact('dfmeas'));
+    }
+
+    public function create()
+    {
+        $parts = Part::all();
+        return view('dfmea.create', compact('parts'));
+    }
+
+    public function store(StoreDfmeaRequest $request)
+    {
+        $dfmea = Dfmea::create($request->validated());
+        
+        $this->auditService->log('created', 'Dfmea', $dfmea->id, $request->revision, 'DFMEA created');
+
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA created.');
+    }
+
+    public function show(Dfmea $dfmea)
+    {
+        return view('dfmea.show', compact('dfmea'));
+    }
+
+    public function edit(Dfmea $dfmea)
+    {
+        return view('dfmea.edit', compact('dfmea'));
+    }
+
+    public function update(Request $request, Dfmea $dfmea)
+    {
+        $dfmea->update($request->validate(['title' => 'required|string']));
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA updated.');
+    }
+
+    public function destroy(Dfmea $dfmea)
+    {
+        $dfmea->delete();
+        return redirect()->route('dfmea.index')->with('success', 'DFMEA deleted.');
+    }
+
+    public function addRevision(Dfmea $dfmea)
+    {
+        return view('dfmea.revisions.create', compact('dfmea'));
+    }
+
+    public function storeRevision(Request $request, Dfmea $dfmea)
+    {
+        $data = $request->validate([
+            'revision' => 'required|string|max:10',
+            'changes' => 'required|string',
+        ]);
+        
+        // Handle revision logic here (e.g. creating a revision model or updating current)
+        $dfmea->update(['revision' => $data['revision']]);
+        
+        $this->auditService->log('revision_added', 'Dfmea', $dfmea->id, $data['revision'], 'DFMEA revision added: ' . $data['changes']);
+        $this->workflowEngine->trigger('Dfmea', 'updated', $dfmea);
+
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'Revision added.');
+    }
+}

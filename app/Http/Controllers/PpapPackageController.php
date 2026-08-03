@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\PpapPackage;
+use App\Models\PpapElement;
+use App\Models\Part;
+use App\Http\Requests\StorePpapPackageRequest;
+use App\Http\Requests\StorePpapElementRequest;
+use Illuminate\Http\Request;
+use App\Services\AuditService;
+use App\Services\WorkflowEngine;
+
+class PpapPackageController extends Controller
+{
+    protected AuditService $auditService;
+    protected WorkflowEngine $workflowEngine;
+
+    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
+    {
+        $this->auditService = $auditService;
+        $this->workflowEngine = $workflowEngine;
+    }
+
+    public function index()
+    {
+        $packages = PpapPackage::with('part')->paginate(15);
+        return view('ppap.index', compact('packages'));
+    }
+
+    public function create()
+    {
+        $parts = Part::all();
+        return view('ppap.create', compact('parts'));
+    }
+
+    public function store(StorePpapPackageRequest $request)
+    {
+        $ppap = PpapPackage::create($request->validated());
+        
+        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, 'PPAP Package created');
+
+        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package created.');
+    }
+
+    public function show(PpapPackage $ppap)
+    {
+        $ppap->load('elements');
+        return view('ppap.show', compact('ppap'));
+    }
+
+    public function edit(PpapPackage $ppap)
+    {
+        return view('ppap.edit', compact('ppap'));
+    }
+
+    public function update(Request $request, PpapPackage $ppap)
+    {
+        $ppap->update($request->validate(['level' => 'required|in:1,2,3,4,5']));
+        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package updated.');
+    }
+
+    public function destroy(PpapPackage $ppap)
+    {
+        $ppap->delete();
+        return redirect()->route('ppap.index')->with('success', 'PPAP Package deleted.');
+    }
+
+    public function manageElements(PpapPackage $ppap)
+    {
+        $ppap->load('elements');
+        return view('ppap.elements', compact('ppap'));
+    }
+
+    public function updateElement(StorePpapElementRequest $request, PpapPackage $ppap, PpapElement $element)
+    {
+        if ($request->hasFile('file')) {
+            $path = $request->file('file')->store('ppap_elements');
+            $element->file_path = $path;
+        }
+
+        $element->update([
+            'status' => $request->status,
+            'comments' => $request->comments
+        ]);
+
+        $this->auditService->log('updated', 'PpapElement', $element->id, null, 'PPAP Element updated');
+
+        return redirect()->route('ppap.elements', $ppap)->with('success', 'Element updated.');
+    }
+
+    public function submitPackage(PpapPackage $ppap)
+    {
+        $ppap->update(['status' => 'submitted']);
+        
+        $this->auditService->log('submitted', 'PpapPackage', $ppap->id, null, 'PPAP Package submitted for review');
+        
+        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package submitted.');
+    }
+}
