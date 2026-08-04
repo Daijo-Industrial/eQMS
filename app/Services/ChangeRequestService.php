@@ -3,23 +3,26 @@
 namespace App\Services;
 
 use App\Models\ChangeRequest;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
 class ChangeRequestService
 {
     protected AuditService $auditService;
     protected WorkflowEngine $workflowEngine;
+    protected ApprovalService $approvalService;
 
-    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
+    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine, ApprovalService $approvalService)
     {
         $this->auditService = $auditService;
         $this->workflowEngine = $workflowEngine;
+        $this->approvalService = $approvalService;
     }
 
     public function create(array $data): ChangeRequest
     {
         $data['initiator_id'] = auth()->id() ?? $data['initiator_id'] ?? null;
-        $data['status'] = 'draft';
+        $data['status'] = 'pending_approval';
 
         if (isset($data['entity_type']) && !isset($data['affected_entity_type'])) {
             $data['affected_entity_type'] = $data['entity_type'];
@@ -32,6 +35,15 @@ class ChangeRequestService
 
         $this->auditService->log('created', 'ChangeRequest', $changeRequest->id, null, 'Change request initiated');
         $this->workflowEngine->trigger('ChangeRequest', 'created', $changeRequest);
+
+        // Find approver (admin or quality engineer or system fallback)
+        $approver = User::whereHas('roles', function ($q) {
+            $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']);
+        })->where('id', '!=', auth()->id())->first() ?? User::first();
+
+        if ($approver) {
+            $this->approvalService->requestApproval($changeRequest, $approver, "ECR Approval: {$changeRequest->title}");
+        }
 
         return $changeRequest;
     }

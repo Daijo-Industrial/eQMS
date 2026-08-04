@@ -54,13 +54,20 @@ class ApprovalService
 
     public function approve(Approval $approval, string $comments = '', ?string $reason = null): Approval
     {
+        $oldStatus = $approval->status;
         $approval->update(['status' => 'approved']);
+
+        if ($approval->approvable instanceof \App\Models\ChangeRequest) {
+            $approval->approvable->update(['status' => 'approved']);
+        }
 
         ApprovalHistory::create([
             'approval_id' => $approval->id,
             'user_id' => auth()->id(),
             'action' => 'approved',
-            'comments' => $comments,
+            'from_status' => $oldStatus,
+            'to_status' => 'approved',
+            'reason' => $comments,
         ]);
 
         $this->auditService->log(
@@ -88,13 +95,20 @@ class ApprovalService
 
     public function reject(Approval $approval, string $comments = '', ?string $reason = null): Approval
     {
+        $oldStatus = $approval->status;
         $approval->update(['status' => 'rejected']);
+
+        if ($approval->approvable instanceof \App\Models\ChangeRequest) {
+            $approval->approvable->update(['status' => 'rejected']);
+        }
 
         ApprovalHistory::create([
             'approval_id' => $approval->id,
             'user_id' => auth()->id(),
             'action' => 'rejected',
-            'comments' => $comments,
+            'from_status' => $oldStatus,
+            'to_status' => 'rejected',
+            'reason' => $comments,
         ]);
 
         $this->auditService->log(

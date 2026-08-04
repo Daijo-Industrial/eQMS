@@ -46,6 +46,7 @@ class ChangeRequestController extends Controller
 
     public function show(ChangeRequest $changeRequest)
     {
+        $changeRequest->load(['approvals.assignedTo', 'approvals.requestedBy', 'approvals.histories', 'affected', 'initiator']);
         $impacts = $this->changeRequestService->analyzeImpact($changeRequest);
 
         return view('change-requests.show', compact('changeRequest', 'impacts'));

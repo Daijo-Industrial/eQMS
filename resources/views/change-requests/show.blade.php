@@ -12,7 +12,7 @@
             <a href="{{ route('change-requests.edit', $changeRequest) }}">
                 <x-button variant="secondary">Edit</x-button>
             </a>
-            @if($changeRequest->status !== 'resolved' && $changeRequest->status !== 'closed')
+            @if($changeRequest->status === 'approved')
                 <x-button variant="primary" x-data x-on:click="$dispatch('open-modal', 'resolve-modal')">Resolve Change Request</x-button>
             @endif
         </div>
@@ -48,12 +48,16 @@
             <div>
                 <dt class="text-sm font-medium text-slate-400">Status</dt>
                 <dd class="mt-1 text-sm">
-                    @if($changeRequest->status === 'resolved' || $changeRequest->status === 'approved')
-                        <x-badge type="success">{{ ucfirst($changeRequest->status) }}</x-badge>
+                    @if($changeRequest->status === 'resolved')
+                        <x-badge type="success">Resolved</x-badge>
+                    @elseif($changeRequest->status === 'approved')
+                        <x-badge type="success">Approved</x-badge>
                     @elseif($changeRequest->status === 'rejected')
-                        <x-badge type="danger">{{ ucfirst($changeRequest->status) }}</x-badge>
+                        <x-badge type="danger">Rejected</x-badge>
+                    @elseif($changeRequest->status === 'pending_approval')
+                        <x-badge type="warning">Pending Approval</x-badge>
                     @else
-                        <x-badge type="warning">{{ ucfirst($changeRequest->status ?? 'open') }}</x-badge>
+                        <x-badge type="info">{{ ucfirst($changeRequest->status ?? 'Draft') }}</x-badge>
                     @endif
                 </dd>
             </div>
@@ -78,10 +82,72 @@
 
         @if($changeRequest->resolution)
             <div class="mt-6 border-t border-slate-700 pt-4 bg-emerald-950/20 p-4 rounded-lg">
-                <h4 class="text-sm font-medium text-emerald-400 mb-2">Resolution</h4>
+                <h4 class="text-sm font-medium text-emerald-400 mb-2">Resolution Summary</h4>
                 <p class="text-sm text-emerald-200 whitespace-pre-line">{{ $changeRequest->resolution }}</p>
             </div>
         @endif
+    </x-card>
+
+    <!-- Formal Approval Workflow Card -->
+    <x-card header="Approval Workflow Status">
+        @forelse($changeRequest->approvals as $approval)
+            <div class="p-4 bg-slate-800/60 rounded-xl border border-slate-700/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm font-semibold text-slate-100">{{ $approval->title }}</span>
+                        @if($approval->status === 'approved')
+                            <x-badge type="success">Approved</x-badge>
+                        @elseif($approval->status === 'rejected')
+                            <x-badge type="danger">Rejected</x-badge>
+                        @else
+                            <x-badge type="warning">Pending Review</x-badge>
+                        @endif
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Assigned Approver: <span class="text-slate-200 font-medium">{{ $approval->assignedTo->name ?? 'System Admin' }}</span>
+                    </p>
+                </div>
+
+                @if($approval->status === 'pending' && (auth()->id() === $approval->assigned_to || auth()->user()->hasRole('admin')))
+                    <div class="flex space-x-2" x-data>
+                        <x-button variant="primary" x-on:click="$dispatch('open-modal', 'approve-modal-{{ $approval->id }}')">
+                            Approve
+                        </x-button>
+                        <x-button variant="danger" x-on:click="$dispatch('open-modal', 'reject-modal-{{ $approval->id }}')">
+                            Reject
+                        </x-button>
+                    </div>
+
+                    <!-- Approve Modal -->
+                    <x-modal name="approve-modal-{{ $approval->id }}" title="Approve Change Request">
+                        <form action="{{ route('approvals.approve', $approval) }}" method="POST" class="p-6 space-y-4">
+                            @csrf
+                            <x-textarea id="comments" name="comments" label="Approval Comments / Recommendations" rows="3" placeholder="Optional comments..."></x-textarea>
+                            <div class="flex justify-end space-x-3 pt-2">
+                                <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'approve-modal-{{ $approval->id }}')">Cancel</x-button>
+                                <x-button type="submit" variant="primary">Confirm Approval</x-button>
+                            </div>
+                        </form>
+                    </x-modal>
+
+                    <!-- Reject Modal -->
+                    <x-modal name="reject-modal-{{ $approval->id }}" title="Reject Change Request">
+                        <form action="{{ route('approvals.reject', $approval) }}" method="POST" class="p-6 space-y-4">
+                            @csrf
+                            <x-textarea id="comments" name="comments" label="Rejection Reason" rows="3" required placeholder="State reason for rejecting..."></x-textarea>
+                            <div class="flex justify-end space-x-3 pt-2">
+                                <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'reject-modal-{{ $approval->id }}')">Cancel</x-button>
+                                <x-button type="submit" variant="danger">Confirm Rejection</x-button>
+                            </div>
+                        </form>
+                    </x-modal>
+                @endif
+            </div>
+        @empty
+            <div class="p-4 bg-slate-800/40 rounded-xl border border-slate-700/40 text-center">
+                <p class="text-sm text-slate-400">No formal approval steps initiated for this Change Request.</p>
+            </div>
+        @endforelse
     </x-card>
 
     <x-card header="Impact Analysis">

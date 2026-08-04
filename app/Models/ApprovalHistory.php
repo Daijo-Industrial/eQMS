@@ -22,6 +22,9 @@ class ApprovalHistory extends Model
         'approval_id',
         'user_id',
         'action',
+        'from_status',
+        'to_status',
+        'reason',
         'comments'
     ];
 

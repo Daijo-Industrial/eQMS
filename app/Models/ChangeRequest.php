@@ -59,4 +59,12 @@ class ChangeRequest extends Model
     {
         return $this->hasMany(ChangeRequestImpact::class);
     }
+
+    /**
+     * Get the approvals relation.
+     */
+    public function approvals(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(Approval::class, 'approvable');
+    }
 }
