@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Drawings')
+@section('title', 'Engineering Drawings')
 
 @section('content')
 <x-page-header title="Engineering Drawings">
@@ -9,22 +9,87 @@
     </x-slot:breadcrumbs>
     <x-slot:actions>
         <a href="{{ route('drawings.create') }}">
-            <x-button variant="primary">New Drawing</x-button>
+            <x-button variant="primary">
+                <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                New Drawing
+            </x-button>
         </a>
     </x-slot:actions>
 </x-page-header>
 
 <x-card>
-    <x-data-table :headers="['Drawing Number', 'Part', 'Latest Rev', 'Status', 'Actions']">
-        <tr>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-100">DRW-2005</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-300">P-10029</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-300">C.2</td>
-            <td class="px-6 py-4 whitespace-nowrap"><x-badge type="success">Released</x-badge></td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                <a href="{{ route('drawings.show', 1) }}" class="text-blue-500 hover:text-blue-400">View</a>
-            </td>
-        </tr>
+    <x-data-table :headers="['Drawing Number / Title', 'Associated Part', 'Latest Rev', 'Status', 'Owner', 'Actions']">
+        @forelse($drawings as $drawing)
+            @php
+                $latestRev = $drawing->revisions->last();
+            @endphp
+            <tr class="hover:bg-slate-700/30 transition-colors">
+                <td class="px-6 py-4 text-sm font-medium text-slate-100">
+                    <a href="{{ route('drawings.show', $drawing) }}" class="text-blue-400 font-semibold hover:underline block">
+                        {{ $drawing->drawing_number }}
+                    </a>
+                    <span class="text-xs text-slate-400 truncate block max-w-xs" title="{{ $drawing->title }}">
+                        {{ $drawing->title }}
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-300">
+                    @if($drawing->part)
+                        <a href="{{ route('parts.show', $drawing->part) }}" class="text-slate-200 hover:text-blue-400 font-medium">
+                            {{ $drawing->part->part_number }}
+                        </a>
+                        <span class="text-xs text-slate-500 block truncate max-w-xs">{{ $drawing->part->name }}</span>
+                    @else
+                        <span class="text-slate-500 italic">No Part Linked</span>
+                    @endif
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-300 font-mono font-medium">
+                    {{ $latestRev ? $latestRev->revision : 'A.1' }}
+                </td>
+                <td class="px-6 py-4 text-sm">
+                    @if($drawing->status === 'active' || $drawing->status === 'released')
+                        <x-badge type="success">{{ ucfirst($drawing->status) }}</x-badge>
+                    @elseif($drawing->status === 'review_required')
+                        <x-badge type="warning">Review Required</x-badge>
+                    @else
+                        <x-badge type="info">{{ ucfirst($drawing->status ?? 'Draft') }}</x-badge>
+                    @endif
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-400">
+                    {{ $drawing->owner?->name ?? 'System' }}
+                </td>
+                <td class="px-6 py-4 text-sm font-medium">
+                    <a href="{{ route('drawings.show', $drawing) }}" class="inline-flex items-center text-blue-400 hover:text-blue-300 transition-colors">
+                        View Details
+                        <svg class="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                        </svg>
+                    </a>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                    <svg class="w-12 h-12 text-slate-600 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                    </svg>
+                    <p class="text-base font-medium text-slate-300">No Engineering Drawings Found</p>
+                    <p class="text-xs text-slate-500 mt-1">Get started by creating a new drawing for an active part.</p>
+                    <div class="mt-4">
+                        <a href="{{ route('drawings.create') }}">
+                            <x-button variant="primary">Upload First Drawing</x-button>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+        @endforelse
     </x-data-table>
+
+    @if($drawings->hasPages())
+        <div class="px-6 py-4 border-t border-slate-700/50">
+            {{ $drawings->links() }}
+        </div>
+    @endif
 </x-card>
 @endsection

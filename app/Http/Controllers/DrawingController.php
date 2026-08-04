@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreDrawingRequest;
+use App\Http\Requests\StoreDrawingRevisionRequest;
 use App\Models\Drawing;
 use App\Models\DrawingRevision;
 use App\Models\Part;
-use App\Http\Requests\StoreDrawingRequest;
-use App\Http\Requests\StoreDrawingRevisionRequest;
 use App\Services\AuditService;
 use App\Services\WorkflowEngine;
 use Illuminate\Http\Request;
@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 class DrawingController extends Controller
 {
     protected AuditService $auditService;
+
     protected WorkflowEngine $workflowEngine;
 
     public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
@@ -25,13 +26,14 @@ class DrawingController extends Controller
 
     public function index()
     {
-        $drawings = Drawing::with('part')->paginate(15);
+        $drawings = Drawing::with(['part', 'revisions', 'owner'])->latest()->paginate(15);
         return view('drawings.index', compact('drawings'));
     }
 
     public function create(Request $request)
     {
         $parts = Part::all();
+
         return view('drawings.create', compact('parts'));
     }
 
@@ -40,22 +42,22 @@ class DrawingController extends Controller
         $path = $request->file('file')->store('drawings');
         $fileName = $request->file('file')->getClientOriginalName();
         $fileSize = $request->file('file')->getSize();
-        
+
         $drawing = Drawing::create([
-            'drawing_number' => $request->drawing_number ?? 'DRW-' . strtoupper(substr(uniqid(), -6)),
+            'drawing_number' => $request->drawing_number ?? 'DRW-'.strtoupper(substr(uniqid(), -6)),
             'part_id' => $request->part_id,
             'title' => $request->title,
             'status' => 'draft',
             'owner_id' => auth()->id(),
         ]);
-        
+
         $drawing->revisions()->create([
             'revision' => $request->initial_revision ?? 'A.1',
             'file_path' => $path,
             'file_name' => $fileName,
             'file_size' => $fileSize,
             'notes' => 'Initial release',
-            'uploaded_by' => auth()->id()
+            'uploaded_by' => auth()->id(),
         ]);
 
         $this->auditService->log('created', 'Drawing', $drawing->id, $request->initial_revision, 'Drawing uploaded');
@@ -66,6 +68,7 @@ class DrawingController extends Controller
     public function show(Drawing $drawing)
     {
         $drawing->load('revisions', 'part');
+
         return view('drawings.show', compact('drawing'));
     }
 
@@ -77,12 +80,14 @@ class DrawingController extends Controller
     public function update(Request $request, Drawing $drawing)
     {
         $drawing->update($request->validate(['title' => 'required|string|max:255']));
+
         return redirect()->route('drawings.show', $drawing)->with('success', 'Drawing updated.');
     }
 
     public function destroy(Drawing $drawing)
     {
         $drawing->delete();
+
         return redirect()->route('drawings.index')->with('success', 'Drawing deleted.');
     }
 
@@ -96,19 +101,19 @@ class DrawingController extends Controller
         $path = $request->file('file')->store('drawings');
         $fileName = $request->file('file')->getClientOriginalName();
         $fileSize = $request->file('file')->getSize();
-        
+
         $drawing->revisions()->create([
             'revision' => $request->revision,
             'file_path' => $path,
             'file_name' => $fileName,
             'file_size' => $fileSize,
             'notes' => $request->changes,
-            'uploaded_by' => auth()->id()
+            'uploaded_by' => auth()->id(),
         ]);
-        
+
         $drawing->update(['status' => 'review_required']);
 
-        $this->auditService->log('revision_added', 'Drawing', $drawing->id, $request->revision, 'New revision uploaded: ' . $request->changes);
+        $this->auditService->log('revision_added', 'Drawing', $drawing->id, $request->revision, 'New revision uploaded: '.$request->changes);
         $this->workflowEngine->trigger('Drawing', 'updated', $drawing);
 
         return redirect()->route('drawings.show', $drawing)->with('success', 'Revision added successfully.');
@@ -116,7 +121,7 @@ class DrawingController extends Controller
 
     public function downloadRevision(DrawingRevision $revision)
     {
-        if (!$revision->file_path || !Storage::exists($revision->file_path)) {
+        if (! $revision->file_path || ! Storage::exists($revision->file_path)) {
             return back()->with('error', 'File not found on server.');
         }
 
@@ -125,7 +130,7 @@ class DrawingController extends Controller
 
     public function previewRevision(DrawingRevision $revision)
     {
-        if (!$revision->file_path || !Storage::exists($revision->file_path)) {
+        if (! $revision->file_path || ! Storage::exists($revision->file_path)) {
             abort(404, 'Drawing file not found.');
         }
 
@@ -134,7 +139,7 @@ class DrawingController extends Controller
 
         return response()->file($fullPath, [
             'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . ($revision->file_name ?? basename($revision->file_path)) . '"'
+            'Content-Disposition' => 'inline; filename="'.($revision->file_name ?? basename($revision->file_path)).'"',
         ]);
     }
 }
