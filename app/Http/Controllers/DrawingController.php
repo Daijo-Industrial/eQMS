@@ -37,18 +37,24 @@ class DrawingController extends Controller
     public function store(StoreDrawingRequest $request)
     {
         $path = $request->file('file')->store('drawings');
+        $fileName = $request->file('file')->getClientOriginalName();
+        $fileSize = $request->file('file')->getSize();
         
         $drawing = Drawing::create([
+            'drawing_number' => $request->drawing_number ?? 'DRW-' . strtoupper(substr(uniqid(), -6)),
             'part_id' => $request->part_id,
             'title' => $request->title,
             'status' => 'draft',
+            'owner_id' => auth()->id(),
         ]);
         
         $drawing->revisions()->create([
-            'revision' => $request->initial_revision,
+            'revision' => $request->initial_revision ?? 'A.1',
             'file_path' => $path,
-            'changes' => 'Initial release',
-            'created_by' => auth()->id()
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
+            'notes' => 'Initial release',
+            'uploaded_by' => auth()->id()
         ]);
 
         $this->auditService->log('created', 'Drawing', $drawing->id, $request->initial_revision, 'Drawing uploaded');
@@ -87,12 +93,16 @@ class DrawingController extends Controller
     public function storeRevision(StoreDrawingRevisionRequest $request, Drawing $drawing)
     {
         $path = $request->file('file')->store('drawings');
+        $fileName = $request->file('file')->getClientOriginalName();
+        $fileSize = $request->file('file')->getSize();
         
         $drawing->revisions()->create([
             'revision' => $request->revision,
             'file_path' => $path,
-            'changes' => $request->changes,
-            'created_by' => auth()->id()
+            'file_name' => $fileName,
+            'file_size' => $fileSize,
+            'notes' => $request->changes,
+            'uploaded_by' => auth()->id()
         ]);
         
         $drawing->update(['status' => 'review_required']);

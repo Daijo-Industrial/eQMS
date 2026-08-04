@@ -24,11 +24,25 @@ class ControlPlan extends Model
      */
     protected $fillable = [
         'part_id',
+        'pfmea_id',
+        'process_flow_id',
         'owner_id',
         'revision',
+        'type',
         'content',
-        'status'
+        'status',
+        'effective_date'
     ];
+
+    public function pfmea(): BelongsTo
+    {
+        return $this->belongsTo(Pfmea::class);
+    }
+
+    public function processFlow(): BelongsTo
+    {
+        return $this->belongsTo(ProcessFlow::class);
+    }
 
     /**
      * Get the attributes that should be cast.

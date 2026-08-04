@@ -18,18 +18,50 @@
 </x-page-header>
 
 <x-card>
-    <div class="flex justify-between items-center mb-6">
+    <form method="GET" action="{{ route('parts.index') }}" class="flex justify-between items-center mb-6 gap-4">
         <div class="w-full max-w-md">
-            <x-input type="search" placeholder="Search parts by number or name..." class="pl-10" />
+            <x-input type="search" name="search" value="{{ request('search') }}" placeholder="Search parts by number or name..." class="w-full" />
         </div>
         <div class="flex gap-2">
-            <x-button variant="secondary">Filter</x-button>
+            <x-button variant="secondary" type="submit">Search</x-button>
+            @if(request('search'))
+                <a href="{{ route('parts.index') }}">
+                    <x-button variant="secondary" type="button">Clear</x-button>
+                </a>
+            @endif
         </div>
-    </div>
+    </form>
 
     <x-data-table :headers="['Part Number', 'Name', 'Revision', 'Status', 'Owner', 'Actions']">
-        @forelse([] as $part)
-            <!-- Render part row -->
+        @forelse($parts as $part)
+            <tr>
+                <td class="px-6 py-4 text-sm font-semibold text-slate-100">
+                    <a href="{{ route('parts.show', $part) }}" class="hover:text-blue-400 hover:underline">
+                        {{ $part->part_number }}
+                    </a>
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-300">{{ $part->name }}</td>
+                <td class="px-6 py-4 text-sm text-slate-300 font-mono">{{ $part->revision }}</td>
+                <td class="px-6 py-4 text-sm">
+                    @if($part->status === 'active')
+                        <x-badge type="success">Active</x-badge>
+                    @elseif($part->status === 'obsolete')
+                        <x-badge type="danger">Obsolete</x-badge>
+                    @else
+                        <x-badge type="warning">Draft</x-badge>
+                    @endif
+                </td>
+                <td class="px-6 py-4 text-sm text-slate-400">{{ $part->owner->name ?? 'System' }}</td>
+                <td class="px-6 py-4 text-sm space-x-3">
+                    <a href="{{ route('parts.show', $part) }}" class="text-blue-400 hover:underline">View</a>
+                    <a href="{{ route('parts.edit', $part) }}" class="text-slate-400 hover:underline">Edit</a>
+                    <form action="{{ route('parts.destroy', $part) }}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure you want to delete this part?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="text-rose-400 hover:underline text-xs">Delete</button>
+                    </form>
+                </td>
+            </tr>
         @empty
             <tr>
                 <td colspan="6" class="px-6 py-12">
@@ -39,7 +71,7 @@
                     >
                         <x-slot:action>
                             <a href="{{ route('parts.create') }}">
-                                <x-button>Create Part</x-button>
+                                <x-button variant="primary">Create Part</x-button>
                             </a>
                         </x-slot:action>
                     </x-empty-state>
@@ -47,5 +79,9 @@
             </tr>
         @endforelse
     </x-data-table>
+
+    <div class="mt-4">
+        {{ $parts->links() }}
+    </div>
 </x-card>
 @endsection

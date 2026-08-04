@@ -18,8 +18,8 @@ class ChangeRequestService
 
     public function create(array $data): ChangeRequest
     {
-        $data['user_id'] = auth()->id();
-        $data['status'] = 'open';
+        $data['initiator_id'] = auth()->id() ?? $data['initiator_id'] ?? null;
+        $data['status'] = 'draft';
         $changeRequest = ChangeRequest::create($data);
 
         $this->auditService->log('created', 'ChangeRequest', $changeRequest->id, null, 'Change request initiated');
@@ -30,10 +30,7 @@ class ChangeRequestService
 
     public function analyzeImpact(ChangeRequest $changeRequest): Collection
     {
-        // Uses the WorkflowEngine to analyze impacts
         $impacts = $this->workflowEngine->propagateImpact('ChangeRequest', $changeRequest->id);
-        
-        // Convert to a Collection of models
         return new Collection($impacts);
     }
 
@@ -42,8 +39,7 @@ class ChangeRequestService
         $changeRequest->update([
             'status' => 'resolved',
             'resolution' => $resolution,
-            'resolved_at' => now(),
-            'resolved_by' => auth()->id()
+            'resolved_at' => now()
         ]);
 
         $this->auditService->log('resolved', 'ChangeRequest', $changeRequest->id, null, 'Change request resolved: ' . $resolution);

@@ -3,12 +3,12 @@
 @section('title', 'Part Details')
 
 @section('content')
-<x-page-header title="Part: P-10029">
+<x-page-header title="Part: {{ $part->part_number }}">
     <x-slot:breadcrumbs>
-        <x-breadcrumbs :links="['Parts' => route('parts.index'), 'P-10029' => null]" />
+        <x-breadcrumbs :links="['Parts' => route('parts.index'), $part->part_number => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        <a href="{{ route('parts.edit', 1) }}">
+        <a href="{{ route('parts.edit', $part) }}">
             <x-button variant="secondary">Edit Part</x-button>
         </a>
     </x-slot:actions>
@@ -19,42 +19,85 @@
         <x-card header="Part Information">
             <dl class="space-y-4">
                 <div>
+                    <dt class="text-sm font-medium text-slate-400">Part Number</dt>
+                    <dd class="mt-1 text-base font-semibold text-slate-100">{{ $part->part_number }}</dd>
+                </div>
+                <div>
                     <dt class="text-sm font-medium text-slate-400">Name</dt>
-                    <dd class="mt-1 text-sm text-slate-100">Widget Assembly</dd>
+                    <dd class="mt-1 text-sm text-slate-200">{{ $part->name }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Status</dt>
-                    <dd class="mt-1"><x-badge type="success">Active</x-badge></dd>
+                    <dd class="mt-1">
+                        @if($part->status === 'active')
+                            <x-badge type="success">Active</x-badge>
+                        @elseif($part->status === 'obsolete')
+                            <x-badge type="danger">Obsolete</x-badge>
+                        @else
+                            <x-badge type="warning">Draft</x-badge>
+                        @endif
+                    </dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Revision</dt>
-                    <dd class="mt-1 text-sm text-slate-100">B.1</dd>
+                    <dd class="mt-1 text-sm font-mono text-slate-100">{{ $part->revision }}</dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Owner</dt>
-                    <dd class="mt-1 text-sm text-slate-100">John Doe</dd>
+                    <dd class="mt-1 text-sm text-slate-300">{{ $part->owner->name ?? 'System / Unassigned' }}</dd>
                 </div>
+                @if($part->description)
+                <div>
+                    <dt class="text-sm font-medium text-slate-400">Description</dt>
+                    <dd class="mt-1 text-sm text-slate-300 whitespace-pre-line">{{ $part->description }}</dd>
+                </div>
+                @endif
             </dl>
         </x-card>
     </div>
     
     <div class="lg:col-span-3 space-y-6">
-        <x-card>
-            <div class="border-b border-slate-700/50">
-                <nav class="-mb-px flex space-x-8" aria-label="Tabs">
-                    <a href="#" class="border-blue-500 text-blue-500 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Overview</a>
-                    <a href="#" class="border-transparent text-slate-400 hover:text-slate-300 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Drawings</a>
-                    <a href="#" class="border-transparent text-slate-400 hover:text-slate-300 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">DFMEA</a>
-                    <a href="#" class="border-transparent text-slate-400 hover:text-slate-300 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">PFMEA</a>
-                    <a href="#" class="border-transparent text-slate-400 hover:text-slate-300 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">Control Plans</a>
-                    <a href="#" class="border-transparent text-slate-400 hover:text-slate-300 hover:border-slate-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">PPAP</a>
-                </nav>
+        <x-card header="Linked Quality Documentation">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">Drawings</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->drawings->count() }}</p>
+                </div>
+                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">DFMEAs</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->dfmeas->count() }}</p>
+                </div>
+                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">PFMEAs</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->pfmeas->count() }}</p>
+                </div>
+                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">Control Plans</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->controlPlans->count() }}</p>
+                </div>
+                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">Work Instructions</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->workInstructions->count() }}</p>
+                </div>
+                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
+                    <p class="text-xs text-slate-400 uppercase font-semibold">PPAP Packages</p>
+                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->ppapPackages->count() }}</p>
+                </div>
             </div>
-            
-            <div class="mt-6">
-                <h3 class="text-lg font-medium text-slate-100 mb-4">Linked Documents</h3>
-                <x-empty-state title="No linked documents" message="This part doesn't have any documents linked yet." />
-            </div>
+
+            @if($part->drawings->isNotEmpty())
+                <div class="mt-4">
+                    <h4 class="text-sm font-semibold text-slate-300 mb-2">Drawings</h4>
+                    <ul class="divide-y divide-slate-700/50">
+                        @foreach($part->drawings as $drw)
+                            <li class="py-2 flex justify-between items-center text-sm">
+                                <span class="font-medium text-slate-200">{{ $drw->title }}</span>
+                                <a href="{{ route('drawings.show', $drw) }}" class="text-blue-400 hover:underline text-xs">View Drawing</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </x-card>
     </div>
 </div>

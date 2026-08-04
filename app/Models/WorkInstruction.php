@@ -26,9 +26,12 @@ class WorkInstruction extends Model
         'control_plan_id',
         'owner_id',
         'title',
+        'revision',
         'content',
         'locked',
-        'status'
+        'locked_reason',
+        'status',
+        'effective_date'
     ];
 
     /**

@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Approval;
 use App\Models\ApprovalHistory;
 use App\Models\User;
+use App\Notifications\ApprovalRequestedNotification;
+use App\Notifications\ApprovalDecidedNotification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -20,11 +22,13 @@ class ApprovalService
 
     public function requestApproval(Model $approvable, User $assignedTo, ?string $title = null): Approval
     {
+        $approvalTitle = $title ?? "Approval for " . class_basename($approvable);
+
         $approval = $approvable->approvals()->create([
             'assigned_to' => $assignedTo->id,
             'requested_by' => auth()->id(),
             'status' => 'pending',
-            'title' => $title ?? "Approval for " . class_basename($approvable),
+            'title' => $approvalTitle,
         ]);
 
         $this->auditService->log(
@@ -34,6 +38,16 @@ class ApprovalService
             null,
             "Approval requested and assigned to {$assignedTo->name}"
         );
+
+        try {
+            $assignedTo->notify(new ApprovalRequestedNotification(
+                "Approval Required: {$approvalTitle}",
+                "You have been assigned an approval request for " . class_basename($approvable) . " #{$approvable->id}.",
+                $approval->id
+            ));
+        } catch (\Throwable $e) {
+            // Ignore if notifications table or mailer isn't active
+        }
 
         return $approval;
     }
@@ -57,6 +71,18 @@ class ApprovalService
             $reason ?? "Approved with comments: {$comments}"
         );
 
+        if ($approval->requestedBy) {
+            try {
+                $approval->requestedBy->notify(new ApprovalDecidedNotification(
+                    "Approval Approved",
+                    "Your request '{$approval->title}' was approved.",
+                    'approved'
+                ));
+            } catch (\Throwable $e) {
+                // Ignore
+            }
+        }
+
         return $approval;
     }
 
@@ -79,6 +105,18 @@ class ApprovalService
             $reason ?? "Rejected with comments: {$comments}"
         );
 
+        if ($approval->requestedBy) {
+            try {
+                $approval->requestedBy->notify(new ApprovalDecidedNotification(
+                    "Approval Rejected",
+                    "Your request '{$approval->title}' was rejected. Reason: {$comments}",
+                    'rejected'
+                ));
+            } catch (\Throwable $e) {
+                // Ignore
+            }
+        }
+
         return $approval;
     }
 
@@ -86,14 +124,14 @@ class ApprovalService
     {
         return Approval::where('assigned_to', $user->id)
             ->where('status', 'pending')
-            ->with(['approvable', 'requester'])
+            ->with(['approvable', 'requestedBy'])
             ->get();
     }
 
     public function getAllPending(): LengthAwarePaginator
     {
         return Approval::where('status', 'pending')
-            ->with(['approvable', 'assignedUser', 'requester'])
+            ->with(['approvable', 'assignedTo', 'requestedBy'])
             ->paginate(15);
     }
 }

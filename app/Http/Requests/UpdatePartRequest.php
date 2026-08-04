@@ -13,8 +13,9 @@ class UpdatePartRequest extends FormRequest
 
     public function rules(): array
     {
+        $partId = is_object($this->route('part')) ? $this->route('part')->id : $this->route('part');
         return [
-            'number' => 'sometimes|string|max:255|unique:parts,number,' . $this->route('part'),
+            'part_number' => 'sometimes|string|max:255|unique:parts,part_number,' . $partId,
             'name' => 'sometimes|string|max:255',
             'description' => 'nullable|string',
             'revision' => 'sometimes|string|max:10',

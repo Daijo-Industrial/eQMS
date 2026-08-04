@@ -14,7 +14,7 @@ class StorePartRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'number' => 'required|string|max:255|unique:parts,number',
+            'part_number' => 'required|string|max:255|unique:parts,part_number',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'revision' => 'required|string|max:10',

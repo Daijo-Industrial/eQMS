@@ -15,10 +15,16 @@ class CheckRole
         }
 
         $user = auth()->user();
-        
-        // Assuming $user->role is a string or $user->hasRole() method exists
-        if (!in_array($user->role, $roles)) {
-            abort(403, 'Unauthorized action.');
+
+        if ($user->isAdmin()) {
+            return $next($request);
+        }
+
+        $hasRoleAttribute = !empty($user->role) && in_array($user->role, $roles);
+        $hasRoleRelation = method_exists($user, 'hasAnyRole') ? $user->hasAnyRole($roles) : false;
+
+        if (!$hasRoleAttribute && !$hasRoleRelation) {
+            abort(403, 'Unauthorized action. Required role: ' . implode(', ', $roles));
         }
 
         return $next($request);

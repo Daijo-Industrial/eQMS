@@ -75,7 +75,15 @@ class PfmeaController extends Controller
             'changes' => 'required|string',
         ]);
         
-        $pfmea->update(['revision' => $data['revision']]);
+        $pfmea->revisions()->create([
+            'revision' => $data['revision'],
+            'recommended_actions' => $data['changes'],
+            'reviewed_by' => auth()->id(),
+            'status' => 'draft',
+            'approval_state' => 'pending'
+        ]);
+
+        $pfmea->update(['status' => 'review_required']);
         
         $this->auditService->log('revision_added', 'Pfmea', $pfmea->id, $data['revision'], 'PFMEA revision added: ' . $data['changes']);
         $this->workflowEngine->trigger('Pfmea', 'updated', $pfmea);

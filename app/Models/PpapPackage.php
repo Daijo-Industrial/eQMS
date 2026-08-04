@@ -27,7 +27,10 @@ class PpapPackage extends Model
         'supplier_id',
         'owner_id',
         'level',
-        'status'
+        'status',
+        'submission_date',
+        'due_date',
+        'effective_date'
     ];
 
     /**
@@ -60,5 +63,10 @@ class PpapPackage extends Model
     public function elements(): HasMany
     {
         return $this->hasMany(PpapElement::class);
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(SupplierSubmission::class, 'ppap_package_id');
     }
 }

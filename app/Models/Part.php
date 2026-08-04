@@ -23,12 +23,13 @@ class Part extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'number',
+        'part_number',
         'name',
         'revision',
         'owner_id',
         'supplier_id',
-        'status'
+        'status',
+        'effective_date'
     ];
 
     /**

@@ -8,6 +8,7 @@ use App\Http\Controllers\ControlPlanController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DfmeaController;
 use App\Http\Controllers\DrawingController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\PfmeaController;
 use App\Http\Controllers\PpapPackageController;
@@ -25,47 +26,51 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/', function () { return redirect()->route('dashboard'); });
 
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+
     // Parts
     Route::resource('parts', PartController::class);
     
-    // Drawings
-    Route::resource('drawings', DrawingController::class);
-    Route::get('drawings/{drawing}/revisions/create', [DrawingController::class, 'addRevision'])->name('drawings.revisions.create');
-    Route::post('drawings/{drawing}/revisions', [DrawingController::class, 'storeRevision'])->name('drawings.revisions.store');
+    // Engineering Routes (Drawings, DFMEA, Change Requests)
+    Route::middleware('role:admin,engineering,quality_engineer')->group(function () {
+        Route::resource('drawings', DrawingController::class);
+        Route::get('drawings/{drawing}/revisions/create', [DrawingController::class, 'addRevision'])->name('drawings.revisions.create');
+        Route::post('drawings/{drawing}/revisions', [DrawingController::class, 'storeRevision'])->name('drawings.revisions.store');
+        
+        Route::resource('dfmea', DfmeaController::class);
+        Route::get('dfmea/{dfmea}/revisions/create', [DfmeaController::class, 'addRevision'])->name('dfmea.revisions.create');
+        Route::post('dfmea/{dfmea}/revisions', [DfmeaController::class, 'storeRevision'])->name('dfmea.revisions.store');
+        
+        Route::resource('change-requests', ChangeRequestController::class);
+        Route::post('change-requests/{change_request}/resolve', [ChangeRequestController::class, 'resolve'])->name('change-requests.resolve');
+    });
     
-    // DFMEA
-    Route::resource('dfmea', DfmeaController::class);
-    Route::get('dfmea/{dfmea}/revisions/create', [DfmeaController::class, 'addRevision'])->name('dfmea.revisions.create');
-    Route::post('dfmea/{dfmea}/revisions', [DfmeaController::class, 'storeRevision'])->name('dfmea.revisions.store');
+    // Quality & Manufacturing Routes (PFMEA, Process Flows, Control Plans, Work Instructions)
+    Route::middleware('role:admin,quality_engineer,engineering,production')->group(function () {
+        Route::resource('pfmea', PfmeaController::class);
+        Route::get('pfmea/{pfmea}/revisions/create', [PfmeaController::class, 'addRevision'])->name('pfmea.revisions.create');
+        Route::post('pfmea/{pfmea}/revisions', [PfmeaController::class, 'storeRevision'])->name('pfmea.revisions.store');
+        
+        Route::resource('process-flows', ProcessFlowController::class);
+        Route::resource('control-plans', ControlPlanController::class);
+        
+        Route::resource('work-instructions', WorkInstructionController::class);
+        Route::post('work-instructions/{work_instruction}/lock', [WorkInstructionController::class, 'lock'])->name('work-instructions.lock');
+        Route::post('work-instructions/{work_instruction}/unlock', [WorkInstructionController::class, 'unlock'])->name('work-instructions.unlock');
+    });
     
-    // PFMEA
-    Route::resource('pfmea', PfmeaController::class);
-    Route::get('pfmea/{pfmea}/revisions/create', [PfmeaController::class, 'addRevision'])->name('pfmea.revisions.create');
-    Route::post('pfmea/{pfmea}/revisions', [PfmeaController::class, 'storeRevision'])->name('pfmea.revisions.store');
-    
-    // Process Flows
-    Route::resource('process-flows', ProcessFlowController::class);
-    
-    // Control Plans
-    Route::resource('control-plans', ControlPlanController::class);
-    
-    // Work Instructions
-    Route::resource('work-instructions', WorkInstructionController::class);
-    Route::post('work-instructions/{work_instruction}/lock', [WorkInstructionController::class, 'lock'])->name('work-instructions.lock');
-    Route::post('work-instructions/{work_instruction}/unlock', [WorkInstructionController::class, 'unlock'])->name('work-instructions.unlock');
-    
-    // PPAP
-    Route::resource('ppap', PpapPackageController::class);
-    Route::get('ppap/{ppap}/elements', [PpapPackageController::class, 'manageElements'])->name('ppap.elements');
-    Route::put('ppap/{ppap}/elements/{element}', [PpapPackageController::class, 'updateElement'])->name('ppap.elements.update');
-    Route::post('ppap/{ppap}/submit', [PpapPackageController::class, 'submitPackage'])->name('ppap.submit');
-    
-    // Suppliers
-    Route::resource('suppliers', SupplierController::class);
-    
-    // Change Requests
-    Route::resource('change-requests', ChangeRequestController::class);
-    Route::post('change-requests/{change_request}/resolve', [ChangeRequestController::class, 'resolve'])->name('change-requests.resolve');
+    // PPAP & Supplier Management Routes
+    Route::middleware('role:admin,quality_engineer,supplier,engineering')->group(function () {
+        Route::resource('ppap', PpapPackageController::class);
+        Route::get('ppap/{ppap}/elements', [PpapPackageController::class, 'manageElements'])->name('ppap.elements');
+        Route::put('ppap/{ppap}/elements/{element}', [PpapPackageController::class, 'updateElement'])->name('ppap.elements.update');
+        Route::post('ppap/{ppap}/submit', [PpapPackageController::class, 'submitPackage'])->name('ppap.submit');
+        
+        Route::resource('suppliers', SupplierController::class);
+    });
     
     // Approvals
     Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');

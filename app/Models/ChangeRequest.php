@@ -24,11 +24,16 @@ class ChangeRequest extends Model
      */
     protected $fillable = [
         'initiator_id',
-        'affected_type',
-        'affected_id',
+        'affected_entity_type',
+        'affected_entity_id',
         'title',
         'description',
-        'status'
+        'priority',
+        'change_type',
+        'status',
+        'resolution',
+        'resolved_at',
+        'effective_date'
     ];
 
     /**

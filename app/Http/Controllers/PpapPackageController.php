@@ -36,11 +36,43 @@ class PpapPackageController extends Controller
 
     public function store(StorePpapPackageRequest $request)
     {
-        $ppap = PpapPackage::create($request->validated());
+        $ppap = PpapPackage::create(array_merge($request->validated(), [
+            'owner_id' => auth()->id() ?? $request->owner_id ?? null,
+            'status' => 'draft',
+        ]));
         
-        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, 'PPAP Package created');
+        $standardElements = [
+            'Design Records',
+            'Engineering Change Documents',
+            'Customer Engineering Approval',
+            'Design Failure Mode and Effects Analysis (DFMEA)',
+            'Process Flow Diagram',
+            'Process Failure Mode and Effects Analysis (PFMEA)',
+            'Control Plan',
+            'Measurement System Analysis (MSA) Studies',
+            'Dimensional Results',
+            'Records of Material / Performance Test Results',
+            'Initial Process Studies (Capability Studies)',
+            'Qualified Laboratory Documentation',
+            'Appearance Approval Report (AAR)',
+            'Sample Production Parts',
+            'Master Sample',
+            'Checking Aids',
+            'Customer Specific Requirements',
+            'Part Submission Warrant (PSW)'
+        ];
 
-        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package created.');
+        foreach ($standardElements as $index => $elementName) {
+            $ppap->elements()->create([
+                'element_type' => 'element_' . ($index + 1),
+                'element_name' => $elementName,
+                'approval_status' => 'pending'
+            ]);
+        }
+
+        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, 'PPAP Package created with 18 standard elements');
+
+        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package created with 18 standard elements.');
     }
 
     public function show(PpapPackage $ppap)

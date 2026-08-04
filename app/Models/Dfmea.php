@@ -24,9 +24,15 @@ class Dfmea extends Model
     protected $fillable = [
         'number',
         'part_id',
+        'drawing_id',
         'owner_id',
         'status'
     ];
+
+    public function drawing(): BelongsTo
+    {
+        return $this->belongsTo(Drawing::class);
+    }
 
     /**
      * Get the part relation.

@@ -75,8 +75,15 @@ class DfmeaController extends Controller
             'changes' => 'required|string',
         ]);
         
-        // Handle revision logic here (e.g. creating a revision model or updating current)
-        $dfmea->update(['revision' => $data['revision']]);
+        $dfmea->revisions()->create([
+            'revision' => $data['revision'],
+            'recommended_actions' => $data['changes'],
+            'reviewed_by' => auth()->id(),
+            'status' => 'draft',
+            'approval_state' => 'pending'
+        ]);
+
+        $dfmea->update(['status' => 'review_required']);
         
         $this->auditService->log('revision_added', 'Dfmea', $dfmea->id, $data['revision'], 'DFMEA revision added: ' . $data['changes']);
         $this->workflowEngine->trigger('Dfmea', 'updated', $dfmea);

@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('part_number')->unique();
             $table->string('name');
             $table->text('description')->nullable();
+            $table->string('revision')->default('A.1');
             $table->string('status')->default('active');
             $table->foreignId('owner_id')->nullable()->constrained('users')->onDelete('set null');
             $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->onDelete('set null');

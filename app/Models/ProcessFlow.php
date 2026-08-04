@@ -26,7 +26,8 @@ class ProcessFlow extends Model
         'owner_id',
         'revision',
         'content',
-        'status'
+        'status',
+        'effective_date'
     ];
 
     /**

@@ -21,7 +21,7 @@ class PartController extends Controller
     {
         $parts = Part::query()
             ->when($request->search, function ($query, $search) {
-                $query->where('number', 'like', "%{$search}%")
+                $query->where('part_number', 'like', "%{$search}%")
                       ->orWhere('name', 'like', "%{$search}%");
             })
             ->paginate(15);
@@ -36,7 +36,9 @@ class PartController extends Controller
 
     public function store(StorePartRequest $request)
     {
-        $part = Part::create($request->validated());
+        $part = Part::create(array_merge($request->validated(), [
+            'owner_id' => auth()->id() ?? $request->owner_id ?? null,
+        ]));
         
         $this->auditService->log('created', 'Part', $part->id, $part->revision, 'Part created');
 
@@ -45,7 +47,7 @@ class PartController extends Controller
 
     public function show(Part $part)
     {
-        $part->load(['drawings', 'dfmea', 'pfmea', 'controlPlans', 'ppap']);
+        $part->load(['drawings', 'dfmeas', 'pfmeas', 'controlPlans', 'workInstructions', 'ppapPackages']);
         return view('parts.show', compact('part'));
     }
 
