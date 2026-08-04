@@ -23,24 +23,31 @@
                 </x-select>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">Target Record</label>
-                    <select name="entity_id" required class="block w-full rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:border-blue-500 focus:ring-blue-500">
-                        <option value="">Select Record</option>
-                        <template x-if="entityType.includes('Part')">
+                    <!-- Target Part Selector -->
+                    <div x-show="entityType.includes('Part')">
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Target Part</label>
+                        <select name="entity_id" :disabled="!entityType.includes('Part')" required class="block w-full rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Select Part</option>
                             @foreach($parts as $part)
                                 <option value="{{ $part->id }}" {{ old('entity_id', request('entity_id')) == $part->id ? 'selected' : '' }}>
-                                    {{ $part->part_number }} - {{ $part->name }} ({{ ucfirst($part->status) }})
+                                    Part: {{ $part->part_number }} - {{ $part->name }} ({{ ucfirst($part->status) }})
                                 </option>
                             @endforeach
-                        </template>
-                        <template x-if="entityType.includes('Drawing')">
+                        </select>
+                    </div>
+
+                    <!-- Target Drawing Selector -->
+                    <div x-show="entityType.includes('Drawing')" style="display: none;">
+                        <label class="block text-sm font-medium text-slate-300 mb-1">Target Drawing</label>
+                        <select name="entity_id" :disabled="!entityType.includes('Drawing')" required class="block w-full rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="">Select Drawing</option>
                             @foreach($drawings as $drawing)
                                 <option value="{{ $drawing->id }}" {{ old('entity_id', request('entity_id')) == $drawing->id ? 'selected' : '' }}>
-                                    {{ $drawing->drawing_number }} - {{ $drawing->title }} ({{ ucfirst($drawing->status) }})
+                                    Drawing: {{ $drawing->drawing_number }} - {{ $drawing->title }} ({{ ucfirst($drawing->status) }})
                                 </option>
                             @endforeach
-                        </template>
-                    </select>
+                        </select>
+                    </div>
                 </div>
             </div>
 
