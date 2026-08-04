@@ -53,11 +53,19 @@ class PartController extends Controller
 
     public function edit(Part $part)
     {
+        if ($part->status === 'active' || $part->status === 'released') {
+            return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
+        }
+
         return view('parts.edit', compact('part'));
     }
 
     public function update(UpdatePartRequest $request, Part $part)
     {
+        if ($part->status === 'active' || $part->status === 'released') {
+            return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
+        }
+
         $part->update($request->validated());
         
         $this->auditService->log('updated', 'Part', $part->id, $part->revision, 'Part updated');

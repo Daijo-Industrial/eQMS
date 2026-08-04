@@ -20,6 +20,14 @@ class ChangeRequestService
     {
         $data['initiator_id'] = auth()->id() ?? $data['initiator_id'] ?? null;
         $data['status'] = 'draft';
+
+        if (isset($data['entity_type']) && !isset($data['affected_entity_type'])) {
+            $data['affected_entity_type'] = $data['entity_type'];
+        }
+        if (isset($data['entity_id']) && !isset($data['affected_entity_id'])) {
+            $data['affected_entity_id'] = $data['entity_id'];
+        }
+
         $changeRequest = ChangeRequest::create($data);
 
         $this->auditService->log('created', 'ChangeRequest', $changeRequest->id, null, 'Change request initiated');

@@ -54,7 +54,11 @@
                 <td class="px-6 py-4 text-sm text-slate-400">{{ $part->owner->name ?? 'System' }}</td>
                 <td class="px-6 py-4 text-sm space-x-3">
                     <a href="{{ route('parts.show', $part) }}" class="text-blue-400 hover:underline">View</a>
-                    <a href="{{ route('parts.edit', $part) }}" class="text-slate-400 hover:underline">Edit</a>
+                    @if($part->status === 'draft')
+                        <a href="{{ route('parts.edit', $part) }}" class="text-slate-400 hover:underline">Edit</a>
+                    @else
+                        <a href="{{ route('change-requests.create', ['entity_type' => 'Part', 'entity_id' => $part->id]) }}" class="text-amber-400 hover:underline font-semibold" title="Submit Engineering Change Request">Request ECR</a>
+                    @endif
                     <form action="{{ route('parts.destroy', $part) }}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure you want to delete this part?')">
                         @csrf
                         @method('DELETE')

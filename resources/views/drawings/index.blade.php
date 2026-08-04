@@ -59,13 +59,19 @@
                 <td class="px-6 py-4 text-sm text-slate-400">
                     {{ $drawing->owner?->name ?? 'System' }}
                 </td>
-                <td class="px-6 py-4 text-sm font-medium">
-                    <a href="{{ route('drawings.show', $drawing) }}" class="inline-flex items-center text-blue-400 hover:text-blue-300 transition-colors">
-                        View Details
-                        <svg class="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                        </svg>
+                <td class="px-6 py-4 text-sm font-medium space-x-3">
+                    <a href="{{ route('drawings.show', $drawing) }}" class="text-blue-400 hover:text-blue-300 transition-colors">
+                        View
                     </a>
+                    @if($drawing->status === 'draft')
+                        <a href="{{ route('drawings.edit', $drawing) }}" class="text-slate-400 hover:text-slate-200 transition-colors">
+                            Edit
+                        </a>
+                    @else
+                        <a href="{{ route('change-requests.create', ['entity_type' => 'Drawing', 'entity_id' => $drawing->id]) }}" class="text-amber-400 hover:text-amber-300 font-semibold transition-colors" title="Submit Engineering Change Request">
+                            Request ECR
+                        </a>
+                    @endif
                 </td>
             </tr>
         @empty

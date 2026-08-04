@@ -17,6 +17,10 @@ class StoreChangeRequestRequest extends FormRequest
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'priority' => 'required|in:low,medium,high,critical',
+            'entity_type' => 'nullable|string',
+            'entity_id' => 'nullable|integer',
+            'affected_entity_type' => 'nullable|string',
+            'affected_entity_id' => 'nullable|integer',
         ];
     }
 }

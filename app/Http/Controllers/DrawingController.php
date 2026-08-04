@@ -74,11 +74,19 @@ class DrawingController extends Controller
 
     public function edit(Drawing $drawing)
     {
+        if ($drawing->status === 'active' || $drawing->status === 'released') {
+            return redirect()->route('drawings.show', $drawing)->with('error', 'Released drawings cannot be edited directly. Please submit an Engineering Change Request (ECR).');
+        }
+
         return view('drawings.edit', compact('drawing'));
     }
 
     public function update(Request $request, Drawing $drawing)
     {
+        if ($drawing->status === 'active' || $drawing->status === 'released') {
+            return redirect()->route('drawings.show', $drawing)->with('error', 'Released drawings cannot be edited directly. Please submit an Engineering Change Request (ECR).');
+        }
+
         $drawing->update($request->validate(['title' => 'required|string|max:255']));
 
         return redirect()->route('drawings.show', $drawing)->with('success', 'Drawing updated.');

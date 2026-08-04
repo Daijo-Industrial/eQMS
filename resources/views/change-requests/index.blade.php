@@ -27,7 +27,27 @@
                     </span>
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-300">
-                    {{ class_basename($cr->entity_type ?? 'Entity') }} #{{ $cr->entity_id }}
+                    @php
+                        $entityType = class_basename($cr->affected_entity_type ?? $cr->entity_type ?? 'Entity');
+                        $entityId = $cr->affected_entity_id ?? $cr->entity_id;
+                    @endphp
+                    @if($cr->affected)
+                        @if($entityType === 'Part')
+                            <a href="{{ route('parts.show', $cr->affected) }}" class="text-blue-400 font-medium hover:underline">
+                                Part: {{ $cr->affected->part_number }}
+                            </a>
+                        @elseif($entityType === 'Drawing')
+                            <a href="{{ route('drawings.show', $cr->affected) }}" class="text-blue-400 font-medium hover:underline">
+                                Drawing: {{ $cr->affected->drawing_number }}
+                            </a>
+                        @else
+                            <span class="text-slate-300">{{ $entityType }} #{{ $entityId }}</span>
+                        @endif
+                    @elseif($entityId)
+                        <span class="text-slate-400 font-mono text-xs">{{ $entityType }} #{{ $entityId }}</span>
+                    @else
+                        <span class="text-slate-500 italic">General System Change</span>
+                    @endif
                 </td>
                 <td class="px-6 py-4 text-sm">
                     @if(($cr->priority ?? 'medium') === 'high' || ($cr->priority ?? '') === 'urgent')

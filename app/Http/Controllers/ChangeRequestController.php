@@ -21,13 +21,15 @@ class ChangeRequestController extends Controller
 
     public function index()
     {
-        $changeRequests = ChangeRequest::paginate(15);
+        $changeRequests = ChangeRequest::with(['affected', 'initiator'])->latest()->paginate(15);
         return view('change-requests.index', compact('changeRequests'));
     }
 
     public function create()
     {
-        return view('change-requests.create');
+        $parts = \App\Models\Part::all();
+        $drawings = \App\Models\Drawing::all();
+        return view('change-requests.create', compact('parts', 'drawings'));
     }
 
     public function store(StoreChangeRequestRequest $request)

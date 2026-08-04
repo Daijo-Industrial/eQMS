@@ -41,7 +41,7 @@ class ChangeRequest extends Model
      */
     public function affected(): MorphTo
     {
-        return $this->morphTo();
+        return $this->morphTo(null, 'affected_entity_type', 'affected_entity_id');
     }
 
     /**

@@ -21,7 +21,30 @@
 
 <div class="space-y-6">
     <x-card header="Request Details">
-        <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <dl class="grid grid-cols-1 md:grid-cols-5 gap-6">
+            <div>
+                <dt class="text-sm font-medium text-slate-400">Target Record</dt>
+                <dd class="mt-1 text-sm font-semibold">
+                    @php
+                        $entityType = class_basename($changeRequest->affected_entity_type ?? $changeRequest->entity_type ?? 'Entity');
+                    @endphp
+                    @if($changeRequest->affected)
+                        @if($entityType === 'Part')
+                            <a href="{{ route('parts.show', $changeRequest->affected) }}" class="text-blue-400 hover:underline">
+                                Part: {{ $changeRequest->affected->part_number }}
+                            </a>
+                        @elseif($entityType === 'Drawing')
+                            <a href="{{ route('drawings.show', $changeRequest->affected) }}" class="text-blue-400 hover:underline">
+                                Drawing: {{ $changeRequest->affected->drawing_number }}
+                            </a>
+                        @else
+                            <span class="text-slate-200">{{ $entityType }} #{{ $changeRequest->affected_entity_id }}</span>
+                        @endif
+                    @else
+                        <span class="text-slate-400 italic">General System Change</span>
+                    @endif
+                </dd>
+            </div>
             <div>
                 <dt class="text-sm font-medium text-slate-400">Status</dt>
                 <dd class="mt-1 text-sm">
@@ -40,7 +63,7 @@
             </div>
             <div>
                 <dt class="text-sm font-medium text-slate-400">Requester</dt>
-                <dd class="mt-1 text-sm text-slate-300">{{ $changeRequest->user->name ?? 'System' }}</dd>
+                <dd class="mt-1 text-sm text-slate-300">{{ $changeRequest->initiator?->name ?? ($changeRequest->user?->name ?? 'System') }}</dd>
             </div>
             <div>
                 <dt class="text-sm font-medium text-slate-400">Submitted At</dt>
@@ -61,18 +84,22 @@
         @endif
     </x-card>
 
-    @if(!empty($impacts))
-        <x-card header="Impact Analysis">
+    <x-card header="Impact Analysis">
+        @if(isset($impacts) && $impacts->count() > 0)
             <div class="space-y-3">
                 @foreach($impacts as $impact)
-                    <div class="p-3 bg-slate-800 rounded border border-slate-700 flex justify-between items-center text-sm">
-                        <span class="font-medium text-slate-200">{{ is_array($impact) ? ($impact['entity_type'] ?? 'Entity') : 'Impact Item' }}</span>
-                        <span class="text-slate-400">{{ is_array($impact) ? ($impact['details'] ?? '') : (string)$impact }}</span>
+                    <div class="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 flex justify-between items-center text-sm">
+                        <span class="font-medium text-slate-200">{{ is_array($impact) ? ($impact['entity_type'] ?? 'Entity') : (is_object($impact) ? class_basename($impact) : 'Impact Item') }}</span>
+                        <span class="text-slate-400">{{ is_array($impact) ? ($impact['details'] ?? '') : (is_object($impact) ? ($impact->reason ?? $impact->status ?? '') : (string)$impact) }}</span>
                     </div>
                 @endforeach
             </div>
-        </x-card>
-    @endif
+        @else
+            <div class="p-4 bg-slate-800/40 rounded-xl border border-slate-700/40 text-center">
+                <p class="text-sm text-slate-400">No downstream quality impacts detected for this Change Request.</p>
+            </div>
+        @endif
+    </x-card>
 </div>
 
 <x-modal name="resolve-modal" title="Resolve Change Request">
