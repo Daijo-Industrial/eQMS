@@ -1,25 +1,58 @@
 @extends('layouts.app')
+
 @section('title', 'Approvals')
+
 @section('content')
-<x-page-header title="My Approvals">
-    <x-slot:breadcrumbs><x-breadcrumbs :links="['Approvals' => null]" /></x-slot:breadcrumbs>
+<x-page-header title="Pending Approvals">
+    <x-slot:breadcrumbs>
+        <x-breadcrumbs :links="['Approvals' => null]" />
+    </x-slot:breadcrumbs>
 </x-page-header>
+
 <x-card>
-    <div class="border-b border-slate-700/50 mb-4">
-        <nav class="-mb-px flex space-x-8">
-            <a href="#" class="border-blue-500 text-blue-500 py-4 px-1 border-b-2 font-medium text-sm">Pending</a>
-            <a href="#" class="border-transparent text-slate-400 py-4 px-1 border-b-2 font-medium text-sm">Approved</a>
-            <a href="#" class="border-transparent text-slate-400 py-4 px-1 border-b-2 font-medium text-sm">Rejected</a>
-        </nav>
-    </div>
-    <x-data-table :headers="['Entity', 'Type', 'Requested By', 'Date', 'Actions']">
-        <tr>
-            <td class="px-6 py-4">PKG-001</td>
-            <td class="px-6 py-4">PPAP Package</td>
-            <td class="px-6 py-4">John Doe</td>
-            <td class="px-6 py-4">2023-11-01</td>
-            <td class="px-6 py-4"><a href="{{ route('approvals.show', 1) }}" class="text-blue-500">Review</a></td>
-        </tr>
+    <x-data-table :headers="['Entity ID', 'Entity Type', 'Requested By', 'Status', 'Date Requested', 'Actions']">
+        @forelse($approvals as $approval)
+            <tr class="hover:bg-slate-700/30 transition-colors">
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-100">
+                    #{{ $approval->approvable_id ?? $approval->id }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-blue-400 font-medium">
+                    {{ class_basename($approval->approvable_type ?? 'Entity') }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-300">
+                    {{ $approval->requester?->name ?? 'System User' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    @if($approval->status === 'approved')
+                        <x-badge type="success">Approved</x-badge>
+                    @elseif($approval->status === 'rejected')
+                        <x-badge type="danger">Rejected</x-badge>
+                    @else
+                        <x-badge type="warning">Pending Review</x-badge>
+                    @endif
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                    {{ $approval->created_at ? $approval->created_at->format('M d, Y H:i') : 'N/A' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <a href="{{ route('approvals.show', $approval) }}" class="text-blue-400 hover:text-blue-300 font-semibold inline-flex items-center">
+                        Review Approval
+                        <svg class="w-4 h-4 ml-1" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                        </svg>
+                    </a>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="6" class="px-6 py-8 text-center text-slate-400">
+                    <x-empty-state 
+                        title="No Pending Approvals" 
+                        message="You have no pending approval requests waiting for your review."
+                    />
+                </td>
+            </tr>
+        @endforelse
     </x-data-table>
 </x-card>
 @endsection
