@@ -24,10 +24,15 @@ class DrawingRevision extends Model
      */
     protected $fillable = [
         'drawing_id',
-        'revision_number',
+        'revision',
         'file_path',
+        'file_name',
+        'file_size',
+        'notes',
+        'effective_date',
         'uploaded_by',
-        'status'
+        'status',
+        'approval_state'
     ];
 
     /**

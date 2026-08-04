@@ -15,6 +15,7 @@ class StoreDrawingRequest extends FormRequest
     {
         return [
             'part_id' => 'required|exists:parts,id',
+            'drawing_number' => 'nullable|string|max:255',
             'title' => 'required|string|max:255',
             'initial_revision' => 'required|string|max:10',
             'file' => 'required|file|mimes:pdf,dwg,dxf|max:10240',

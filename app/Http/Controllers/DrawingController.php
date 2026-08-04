@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Drawing;
+use App\Models\DrawingRevision;
 use App\Models\Part;
 use App\Http\Requests\StoreDrawingRequest;
 use App\Http\Requests\StoreDrawingRevisionRequest;
@@ -111,5 +112,29 @@ class DrawingController extends Controller
         $this->workflowEngine->trigger('Drawing', 'updated', $drawing);
 
         return redirect()->route('drawings.show', $drawing)->with('success', 'Revision added successfully.');
+    }
+
+    public function downloadRevision(DrawingRevision $revision)
+    {
+        if (!$revision->file_path || !Storage::exists($revision->file_path)) {
+            return back()->with('error', 'File not found on server.');
+        }
+
+        return Storage::download($revision->file_path, $revision->file_name ?? basename($revision->file_path));
+    }
+
+    public function previewRevision(DrawingRevision $revision)
+    {
+        if (!$revision->file_path || !Storage::exists($revision->file_path)) {
+            abort(404, 'Drawing file not found.');
+        }
+
+        $fullPath = Storage::path($revision->file_path);
+        $mimeType = Storage::mimeType($revision->file_path) ?? 'application/octet-stream';
+
+        return response()->file($fullPath, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="' . ($revision->file_name ?? basename($revision->file_path)) . '"'
+        ]);
     }
 }

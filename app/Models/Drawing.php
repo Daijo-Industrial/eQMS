@@ -22,7 +22,7 @@ class Drawing extends Model
      * @var array<int, string>
      */
     protected $fillable = [
-        'number',
+        'drawing_number',
         'title',
         'part_id',
         'owner_id',

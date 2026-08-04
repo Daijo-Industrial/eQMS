@@ -39,6 +39,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('drawings', DrawingController::class);
         Route::get('drawings/{drawing}/revisions/create', [DrawingController::class, 'addRevision'])->name('drawings.revisions.create');
         Route::post('drawings/{drawing}/revisions', [DrawingController::class, 'storeRevision'])->name('drawings.revisions.store');
+        Route::get('drawings/revisions/{revision}/download', [DrawingController::class, 'downloadRevision'])->name('drawings.revisions.download');
+        Route::get('drawings/revisions/{revision}/preview', [DrawingController::class, 'previewRevision'])->name('drawings.revisions.preview');
         
         Route::resource('dfmea', DfmeaController::class);
         Route::get('dfmea/{dfmea}/revisions/create', [DfmeaController::class, 'addRevision'])->name('dfmea.revisions.create');
