@@ -66,14 +66,14 @@ class WorkInstructionController extends Controller
 
     public function lock(WorkInstruction $workInstruction)
     {
-        $workInstruction->update(['is_locked' => true]);
+        $workInstruction->update(['locked' => true]);
         $this->auditService->log('locked', 'WorkInstruction', $workInstruction->id, null, 'Work Instruction locked');
         return back()->with('success', 'Work Instruction locked.');
     }
 
     public function unlock(WorkInstruction $workInstruction)
     {
-        $workInstruction->update(['is_locked' => false]);
+        $workInstruction->update(['locked' => false]);
         $this->auditService->log('unlocked', 'WorkInstruction', $workInstruction->id, null, 'Work Instruction unlocked');
         return back()->with('success', 'Work Instruction unlocked.');
     }

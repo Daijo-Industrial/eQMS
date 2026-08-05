@@ -23,8 +23,14 @@ class PpapElement extends Model
      */
     protected $fillable = [
         'ppap_package_id',
+        'element_type',
+        'element_name',
+        'file_path',
+        'file_name',
+        'revision',
         'type',
         'reviewer_id',
+        'approval_status',
         'status',
         'comments'
     ];

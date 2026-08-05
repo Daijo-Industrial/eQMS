@@ -112,7 +112,7 @@ class PpapPackageController extends Controller
         }
 
         $element->update([
-            'status' => $request->status,
+            'approval_status' => $request->status ?? $request->approval_status ?? 'pending',
             'comments' => $request->comments
         ]);
 

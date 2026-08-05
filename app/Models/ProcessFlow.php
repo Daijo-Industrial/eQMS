@@ -22,6 +22,8 @@ class ProcessFlow extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'title',
+        'description',
         'part_id',
         'owner_id',
         'revision',

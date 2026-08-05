@@ -23,6 +23,8 @@ class Dfmea extends Model
      */
     protected $fillable = [
         'number',
+        'title',
+        'description',
         'part_id',
         'drawing_id',
         'owner_id',

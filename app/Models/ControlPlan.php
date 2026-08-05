@@ -23,6 +23,8 @@ class ControlPlan extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'title',
+        'description',
         'part_id',
         'pfmea_id',
         'process_flow_id',
