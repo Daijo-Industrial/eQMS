@@ -127,6 +127,7 @@ class Part extends Model
      */
     public function changeRequests(): HasMany
     {
-        return $this->hasMany(ChangeRequest::class);
+        return $this->hasMany(ChangeRequest::class, 'affected_entity_id')
+            ->where('affected_entity_type', self::class);
     }
 }

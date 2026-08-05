@@ -13,15 +13,12 @@
             <a href="{{ route('parts.edit', $part) }}">
                 <x-button variant="secondary">Edit Part</x-button>
             </a>
-            <form action="{{ route('parts.request-approval', $part) }}" method="POST" class="inline">
-                @csrf
-                <x-button type="submit" variant="primary">
-                    <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
-                    </svg>
-                    Submit for Approval
-                </x-button>
-            </form>
+            <x-button type="button" variant="primary" onclick="openApprovalModal()">
+                <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                </svg>
+                Submit for Approval
+            </x-button>
         @else
             <a href="{{ route('change-requests.create', ['entity_type' => 'Part', 'entity_id' => $part->id]) }}">
                 <x-button variant="primary">
@@ -294,4 +291,112 @@
         </x-card>
     </div>
 </div>
+
+{{-- ============================================================
+     Submit for Approval Modal
+     ============================================================ --}}
+<div id="approval-modal"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+     role="dialog" aria-modal="true">
+
+    <div class="w-full max-w-2xl bg-slate-900 border border-blue-500/40 rounded-2xl shadow-2xl p-6 space-y-5">
+        <div class="flex items-center gap-3 border-b border-slate-700/50 pb-4">
+            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
+                <svg class="w-5 h-5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-lg font-semibold text-slate-100">Submit Part for Approval</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Review readiness before requesting production release</p>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <p class="text-sm text-slate-300">
+                You are about to submit <strong class="text-slate-100 font-mono">{{ $part->part_number }}</strong> for formal review. 
+                Before submission, please check if the part meets the expected Production Part Approval Process (PPAP) / APQP documentation standards.
+            </p>
+
+            <div class="grid grid-cols-2 gap-4">
+                {{-- APQP Readiness Summary --}}
+                <div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4">
+                    <h3 class="text-xs font-semibold uppercase text-slate-400 mb-3 tracking-wider">Current Documentation</h3>
+                    <ul class="space-y-2 text-sm text-slate-300">
+                        <li class="flex justify-between"><span>Drawings</span> <span class="font-bold {{ $part->drawings->count() > 0 ? 'text-emerald-400' : 'text-slate-500' }}">{{ $part->drawings->count() }}</span></li>
+                        <li class="flex justify-between"><span>DFMEAs</span> <span class="font-bold {{ $part->dfmeas->count() > 0 ? 'text-emerald-400' : 'text-slate-500' }}">{{ $part->dfmeas->count() }}</span></li>
+                        <li class="flex justify-between"><span>PFMEAs</span> <span class="font-bold {{ $part->pfmeas->count() > 0 ? 'text-emerald-400' : 'text-slate-500' }}">{{ $part->pfmeas->count() }}</span></li>
+                        <li class="flex justify-between"><span>Control Plans</span> <span class="font-bold {{ $part->controlPlans->count() > 0 ? 'text-emerald-400' : 'text-slate-500' }}">{{ $part->controlPlans->count() }}</span></li>
+                        <li class="flex justify-between"><span>Work Instructions</span> <span class="font-bold {{ $part->workInstructions->count() > 0 ? 'text-emerald-400' : 'text-slate-500' }}">{{ $part->workInstructions->count() }}</span></li>
+                        <li class="flex justify-between"><span>PPAP Packages</span> <span class="font-bold {{ $part->ppapPackages->count() > 0 ? 'text-emerald-400' : 'text-slate-500' }}">{{ $part->ppapPackages->count() }}</span></li>
+                    </ul>
+                </div>
+
+                {{-- Recommended Minimums --}}
+                <div class="bg-blue-900/10 border border-blue-500/20 rounded-xl p-4">
+                    <h3 class="text-xs font-semibold uppercase text-blue-400 mb-3 tracking-wider">Typical Production Minimums</h3>
+                    <ul class="space-y-2 text-sm text-slate-300">
+                        <li class="flex items-start gap-2">
+                            <svg class="w-4 h-4 text-blue-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <span>At least 1 Approved Drawing</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <svg class="w-4 h-4 text-blue-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <span>Approved PFMEA & Control Plan</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <svg class="w-4 h-4 text-blue-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <span>Submitted PPAP Package</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <svg class="w-4 h-4 text-blue-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+                            <span>Identified Key Characteristics</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="text-xs text-amber-300/80 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+                <span class="font-semibold text-amber-300">Note:</span> Submitting will change the part status to <strong>Pending Approval</strong> and lock it from further edits until a decision is made.
+            </div>
+        </div>
+
+        <form action="{{ route('parts.request-approval', $part) }}" method="POST">
+            @csrf
+            <div class="flex gap-3 pt-4 border-t border-slate-700/50">
+                <button type="button" onclick="closeApprovalModal()"
+                    class="flex-1 px-4 py-2 rounded-lg bg-slate-700 text-slate-300 text-sm font-medium hover:bg-slate-600 transition-colors">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="flex-1 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-all hover:bg-blue-500">
+                    Confirm & Submit for Approval
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+function openApprovalModal() {
+    const modal = document.getElementById('approval-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeApprovalModal() {
+    const modal = document.getElementById('approval-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+document.getElementById('approval-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeApprovalModal();
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeApprovalModal();
+});
+</script>
+@endpush
 @endsection

@@ -21,6 +21,7 @@ use App\Models\WorkInstruction;
 use App\Models\ChangeRequest;
 use App\Models\ChangeRequestImpact;
 use App\Models\Approval;
+use App\Models\SupplierSubmission;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -73,6 +74,19 @@ class DemoDataSeeder extends Seeder
             ]
         );
         $production->roles()->syncWithoutDetaching([$productionRole->id]);
+
+        $supplierRole = Role::where('name', 'supplier')->first();
+        $supplierUser = User::updateOrCreate(
+            ['email' => 'supplier@eqms.local'],
+            [
+                'name' => 'Acme Supplier User',
+                'password' => Hash::make('password'),
+                'email_verified_at' => now(),
+            ]
+        );
+        if ($supplierRole) {
+            $supplierUser->roles()->syncWithoutDetaching([$supplierRole->id]);
+        }
 
         // 2. Create Suppliers
         $supplier1 = Supplier::updateOrCreate(
@@ -548,13 +562,13 @@ class DemoDataSeeder extends Seeder
             'material_testing' => ['name' => 'Material / Performance Test Results', 'status' => 'pending'],
             'initial_process_study' => ['name' => 'Initial Process Study', 'status' => 'pending'],
             'qualified_lab_docs' => ['name' => 'Qualified Laboratory Documentation', 'status' => 'approved'],
-            'appearance_approval' => ['name' => 'Appearance Approval Report', 'status' => 'not_applicable'],
+            'appearance_approval' => ['name' => 'Appearance Approval Report', 'status' => 'waived'],
             'sample_parts' => ['name' => 'Sample Production Parts', 'status' => 'pending'],
             'master_sample' => ['name' => 'Master Sample', 'status' => 'pending'],
             'checking_aids' => ['name' => 'Checking Aids', 'status' => 'approved'],
             'customer_specific' => ['name' => 'Customer-Specific Requirements', 'status' => 'approved'],
             'part_submission_warrant' => ['name' => 'Part Submission Warrant (PSW)', 'status' => 'pending'],
-            'bulk_material' => ['name' => 'Bulk Material Requirements Checklist', 'status' => 'not_applicable'],
+            'bulk_material' => ['name' => 'Bulk Material Requirements Checklist', 'status' => 'waived'],
         ];
 
         foreach ($elementTypes as $type => $info) {
@@ -567,5 +581,30 @@ class DemoDataSeeder extends Seeder
                 ]
             );
         }
+
+        // 9. Create Demo Supplier Submissions
+        SupplierSubmission::updateOrCreate(
+            ['ppap_package_id' => $ppap->id, 'revision' => 'Rev A'],
+            [
+                'supplier_id' => $supplier1->id,
+                'status' => 'submitted',
+                'submitted_by' => $supplierUser->id,
+                'comments' => 'Initial Level 3 PPAP submission package containing DFMEA, PFMEA, Control Plan and Dimensional Results.',
+                'submitted_at' => now()->subDays(3),
+            ]
+        );
+
+        SupplierSubmission::updateOrCreate(
+            ['ppap_package_id' => $ppap->id, 'revision' => 'Rev B-Draft'],
+            [
+                'supplier_id' => $supplier1->id,
+                'status' => 'approved',
+                'submitted_by' => $supplierUser->id,
+                'reviewed_by' => $qualityEng->id,
+                'comments' => 'Updated material certs and lab test documentation.',
+                'submitted_at' => now()->subDays(10),
+                'reviewed_at' => now()->subDays(5),
+            ]
+        );
     }
 }

@@ -20,10 +20,13 @@ class WorkflowStep extends Model
      */
     protected $fillable = [
         'workflow_id',
+        'sequence',
         'name',
         'description',
-        'order',
-        'type'
+        'action_type',
+        'target_entity_type',
+        'target_status',
+        'assignee_role'
     ];
 
     /**

@@ -22,6 +22,8 @@ class Workflow extends Model
     protected $fillable = [
         'name',
         'description',
+        'trigger_entity_type',
+        'trigger_event',
         'is_active'
     ];
 

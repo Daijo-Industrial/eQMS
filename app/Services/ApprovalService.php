@@ -142,12 +142,14 @@ class ApprovalService
     {
         if ($user->isAdmin()) {
             return Approval::where('status', 'pending')
+                ->whereHasMorph('approvable', '*')
                 ->with(['approvable', 'requestedBy', 'assignedTo'])
                 ->get();
         }
 
         return Approval::where('assigned_to', $user->id)
             ->where('status', 'pending')
+            ->whereHasMorph('approvable', '*')
             ->with(['approvable', 'requestedBy', 'assignedTo'])
             ->get();
     }
@@ -155,6 +157,7 @@ class ApprovalService
     public function getAllPending(): LengthAwarePaginator
     {
         return Approval::where('status', 'pending')
+            ->whereHasMorph('approvable', '*')
             ->with(['approvable', 'assignedTo', 'requestedBy'])
             ->paginate(15);
     }

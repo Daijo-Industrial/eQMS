@@ -15,7 +15,10 @@ use App\Http\Controllers\PpapPackageController;
 use App\Http\Controllers\ProcessFlowController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SupplierSubmissionController;
 use App\Http\Controllers\WorkInstructionController;
+use App\Http\Controllers\WorkflowController;
+use App\Http\Controllers\WorkflowStepController;
 use Illuminate\Support\Facades\Route;
 
 // Auth routes are already set up by Breeze
@@ -68,13 +71,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('work-instructions/{work_instruction}/unlock', [WorkInstructionController::class, 'unlock'])->name('work-instructions.unlock');
     });
     
-    // PPAP & Supplier Management Routes
+    // PPAP & Supplier Submissions (Accessible by Suppliers)
     Route::middleware('role:admin,quality_engineer,supplier,engineering')->group(function () {
         Route::resource('ppap', PpapPackageController::class);
         Route::get('ppap/{ppap}/elements', [PpapPackageController::class, 'manageElements'])->name('ppap.elements');
         Route::put('ppap/{ppap}/elements/{element}', [PpapPackageController::class, 'updateElement'])->name('ppap.elements.update');
         Route::post('ppap/{ppap}/submit', [PpapPackageController::class, 'submitPackage'])->name('ppap.submit');
         
+        Route::resource('supplier-submissions', SupplierSubmissionController::class);
+        Route::post('supplier-submissions/{submission}/status', [SupplierSubmissionController::class, 'updateStatus'])->name('supplier-submissions.status');
+    });
+
+    // Supplier Master Directory Management (Internal Roles Only)
+    Route::middleware('role:admin,quality_engineer,engineering')->group(function () {
         Route::resource('suppliers', SupplierController::class);
     });
     
@@ -91,6 +100,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Admin
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', UserController::class)->except(['destroy']);
+
+        // Parts trash management
+        Route::get('parts/trash',               [PartController::class, 'trash'])  ->name('parts.trash');
+        Route::post('parts/{id}/restore',        [PartController::class, 'restore'])->name('parts.restore');
+        Route::delete('parts/{id}/purge',        [PartController::class, 'purge'])  ->name('parts.purge');
+
+        // Workflows
+        Route::resource('workflows', WorkflowController::class);
+        Route::post('workflows/{workflow}/steps', [WorkflowStepController::class, 'store'])->name('workflows.steps.store');
+        Route::delete('workflows/{workflow}/steps/{step}', [WorkflowStepController::class, 'destroy'])->name('workflows.steps.destroy');
     });
     
     // Profile (from Breeze)

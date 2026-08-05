@@ -22,7 +22,7 @@ class SupplierPortalAccessControlTest extends TestCase
         $ppapResponse->assertStatus(200);
 
         $suppliersResponse = $this->actingAs($supplierUser)->get(route('suppliers.index'));
-        $suppliersResponse->assertStatus(200);
+        $suppliersResponse->assertStatus(403);
 
         // 2. Supplier is blocked from administrative routes
         $adminResponse = $this->actingAs($supplierUser)->get(route('admin.users.index'));
