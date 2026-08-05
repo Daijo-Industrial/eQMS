@@ -32,6 +32,9 @@
     </x-slot:actions>
 </x-page-header>
 
+{{-- APQP Pipeline Traceability Navigation --}}
+<x-apqp-pipeline :part="$part" currentStage="part" />
+
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
     <div class="lg:col-span-1 space-y-6">
         <x-card header="Part Information">

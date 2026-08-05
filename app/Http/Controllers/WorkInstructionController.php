@@ -42,6 +42,17 @@ class WorkInstructionController extends Controller
 
     public function show(WorkInstruction $workInstruction)
     {
+        $workInstruction->load([
+            'part.drawings',
+            'part.dfmeas',
+            'part.pfmeas',
+            'part.processFlows',
+            'part.controlPlans',
+            'part.workInstructions',
+            'part.ppapPackages',
+            'controlPlan',
+            'owner'
+        ]);
         return view('work-instructions.show', compact('workInstruction'));
     }
 

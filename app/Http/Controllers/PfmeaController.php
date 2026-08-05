@@ -43,6 +43,18 @@ class PfmeaController extends Controller
 
     public function show(Pfmea $pfmea)
     {
+        $pfmea->load([
+            'part.drawings',
+            'part.dfmeas',
+            'part.pfmeas',
+            'part.processFlows',
+            'part.controlPlans',
+            'part.workInstructions',
+            'part.ppapPackages',
+            'dfmea',
+            'owner',
+            'revisions.reviewedBy'
+        ]);
         return view('pfmea.show', compact('pfmea'));
     }
 

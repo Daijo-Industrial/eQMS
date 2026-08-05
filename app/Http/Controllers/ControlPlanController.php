@@ -40,6 +40,19 @@ class ControlPlanController extends Controller
 
     public function show(ControlPlan $controlPlan)
     {
+        $controlPlan->load([
+            'part.drawings',
+            'part.dfmeas',
+            'part.pfmeas',
+            'part.processFlows',
+            'part.controlPlans',
+            'part.workInstructions',
+            'part.ppapPackages',
+            'pfmea',
+            'processFlow',
+            'workInstructions',
+            'owner'
+        ]);
         return view('control-plans.show', compact('controlPlan'));
     }
 

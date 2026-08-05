@@ -45,6 +45,16 @@ class ProcessFlowController extends Controller
 
     public function show(ProcessFlow $processFlow)
     {
+        $processFlow->load([
+            'part.drawings',
+            'part.dfmeas',
+            'part.pfmeas',
+            'part.processFlows',
+            'part.controlPlans',
+            'part.workInstructions',
+            'part.ppapPackages',
+            'owner'
+        ]);
         return view('process-flows.show', compact('processFlow'));
     }
 

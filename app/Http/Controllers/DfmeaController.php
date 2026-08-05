@@ -61,6 +61,18 @@ class DfmeaController extends Controller
 
     public function show(Dfmea $dfmea)
     {
+        $dfmea->load([
+            'part.drawings',
+            'part.dfmeas',
+            'part.pfmeas',
+            'part.processFlows',
+            'part.controlPlans',
+            'part.workInstructions',
+            'part.ppapPackages',
+            'drawing',
+            'owner',
+            'revisions.reviewedBy'
+        ]);
         return view('dfmea.show', compact('dfmea'));
     }
 
