@@ -20,7 +20,7 @@
                     <select id="part_id" name="part_id" x-model="selectedPartId" required class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 sm:text-sm">
                         <option value="">Select Part</option>
                         @foreach($parts as $part)
-                            <option value="{{ $part->id }}" {{ old('part_id') == $part->id ? 'selected' : '' }}>
+                            <option value="{{ $part->id }}" {{ old('part_id', request('part_id')) == $part->id ? 'selected' : '' }}>
                                 {{ $part->part_number }} - {{ $part->name }} ({{ is_object($part->status) ? $part->status->label() : ucfirst($part->status) }})
                             </option>
                         @endforeach

@@ -6,37 +6,43 @@
             'name' => 'Engineering Drawing',
             'complete' => $part->drawings?->count() > 0,
             'detail' => $part->drawings?->count() . ' created',
-            'route' => route('drawings.index', ['part_id' => $part->id])
+            'route' => route('drawings.index', ['part_id' => $part->id]),
+            'create_route' => route('drawings.create', ['part_id' => $part->id])
         ],
         [
             'name' => 'DFMEA (Design Risk)',
             'complete' => $part->dfmeas?->count() > 0,
             'detail' => $part->dfmeas?->count() . ' created',
-            'route' => route('dfmea.index', ['part_id' => $part->id])
+            'route' => route('dfmea.index', ['part_id' => $part->id]),
+            'create_route' => route('dfmea.create', ['part_id' => $part->id])
         ],
         [
             'name' => 'PFMEA (Process Risk)',
             'complete' => $part->pfmeas?->count() > 0,
             'detail' => $part->pfmeas?->count() . ' created',
-            'route' => route('pfmea.index', ['part_id' => $part->id])
+            'route' => route('pfmea.index', ['part_id' => $part->id]),
+            'create_route' => route('pfmea.create', ['part_id' => $part->id])
         ],
         [
             'name' => 'Control Plan',
             'complete' => $part->controlPlans?->count() > 0,
             'detail' => $part->controlPlans?->count() . ' created',
-            'route' => route('control-plans.index', ['part_id' => $part->id])
+            'route' => route('control-plans.index', ['part_id' => $part->id]),
+            'create_route' => route('control-plans.create', ['part_id' => $part->id])
         ],
         [
             'name' => 'Work Instructions',
             'complete' => $part->workInstructions?->count() > 0,
             'detail' => $part->workInstructions?->count() . ' created',
-            'route' => route('work-instructions.index', ['part_id' => $part->id])
+            'route' => route('work-instructions.index', ['part_id' => $part->id]),
+            'create_route' => route('work-instructions.create', ['part_id' => $part->id])
         ],
         [
             'name' => 'PPAP Package',
             'complete' => $part->ppapPackages?->count() > 0,
             'detail' => $part->ppapPackages?->count() . ' created',
-            'route' => route('ppap.index', ['part_id' => $part->id])
+            'route' => route('ppap.index', ['part_id' => $part->id]),
+            'create_route' => route('ppap.create', ['part_id' => $part->id])
         ],
     ];
 
@@ -87,9 +93,17 @@
                             <span class="text-slate-400">{{ $gate['name'] }}</span>
                         @endif
                     </div>
-                    <span class="font-mono text-[11px] {{ $gate['complete'] ? 'text-emerald-400 font-semibold' : 'text-slate-500' }}">
-                        {{ $gate['detail'] }}
-                    </span>
+
+                    <div class="flex items-center space-x-2">
+                        <span class="font-mono text-[11px] {{ $gate['complete'] ? 'text-emerald-400 font-semibold' : 'text-slate-500' }}">
+                            {{ $gate['detail'] }}
+                        </span>
+                        @if(! $gate['complete'])
+                            <a href="{{ $gate['create_route'] }}" class="text-[11px] font-semibold text-blue-400 hover:text-blue-300 hover:underline transition-colors">
+                                + Add
+                            </a>
+                        @endif
+                    </div>
                 </li>
             @endforeach
         </ul>

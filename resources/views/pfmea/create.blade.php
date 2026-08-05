@@ -17,7 +17,7 @@
             <x-select id="part_id" name="part_id" label="Target Part" required>
                 <option value="">Select Part</option>
                 @foreach($parts as $part)
-                    <option value="{{ $part->id }}" {{ old('part_id') == $part->id ? 'selected' : '' }}>
+                    <option value="{{ $part->id }}" {{ old('part_id', request('part_id')) == $part->id ? 'selected' : '' }}>
                         {{ $part->part_number }} - {{ $part->name }} ({{ is_object($part->status) ? $part->status->label() : ucfirst($part->status) }})
                     </option>
                 @endforeach
