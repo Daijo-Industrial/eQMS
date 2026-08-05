@@ -8,6 +8,7 @@ enum DocumentStatus: string
     case PENDING_APPROVAL = 'pending_approval';
     case REVIEW_REQUIRED = 'review_required';
     case ACTIVE = 'active';
+    case REJECTED = 'rejected';
     case OUTDATED = 'outdated';
     case ARCHIVED = 'archived';
 
@@ -18,6 +19,7 @@ enum DocumentStatus: string
             self::PENDING_APPROVAL => 'Pending Approval',
             self::REVIEW_REQUIRED => 'Review Required',
             self::ACTIVE => 'Active / Released',
+            self::REJECTED => 'Rejected',
             self::OUTDATED => 'Outdated',
             self::ARCHIVED => 'Archived',
         };
@@ -30,6 +32,7 @@ enum DocumentStatus: string
             self::PENDING_APPROVAL => 'secondary',
             self::REVIEW_REQUIRED => 'warning',
             self::ACTIVE => 'success',
+            self::REJECTED => 'danger',
             self::OUTDATED => 'danger',
             self::ARCHIVED => 'danger',
         };

@@ -35,7 +35,7 @@ class DrawingController extends Controller
 
     public function create(Request $request)
     {
-        $parts = Part::all();
+        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->get();
 
         return view('drawings.create', compact('parts'));
     }
@@ -59,6 +59,8 @@ class DrawingController extends Controller
             'file_path' => $path,
             'file_name' => $fileName,
             'file_size' => $fileSize,
+            'status' => 'draft',
+            'approval_state' => 'draft',
             'notes' => 'Initial release',
             'uploaded_by' => auth()->id(),
         ]);
@@ -78,6 +80,9 @@ class DrawingController extends Controller
     public function edit(Drawing $drawing)
     {
         $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if ($statusVal === 'rejected') {
+            return redirect()->route('drawings.show', $drawing)->with('error', 'This drawing is currently in Rejected status. Click "Re-Open as Draft" to unlock it for editing.');
+        }
         if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('drawings.show', $drawing)->with('error', 'Released drawings cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
@@ -88,6 +93,9 @@ class DrawingController extends Controller
     public function update(Request $request, Drawing $drawing)
     {
         $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if ($statusVal === 'rejected') {
+            return redirect()->route('drawings.show', $drawing)->with('error', 'This drawing is currently in Rejected status. Click "Re-Open as Draft" to unlock it for editing.');
+        }
         if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('drawings.show', $drawing)->with('error', 'Released drawings cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
@@ -132,6 +140,50 @@ class DrawingController extends Controller
         return redirect()->route('drawings.show', $drawing)->with('success', 'Revision added successfully.');
     }
 
+    public function updateDraftFile(Request $request, Drawing $drawing)
+    {
+        $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if (!in_array($statusVal, ['draft', 'review_required'])) {
+            return back()->with('error', 'Only draft drawings can have their file replaced directly.');
+        }
+
+        $request->validate([
+            'file' => 'required|file|mimes:pdf,png,jpg,jpeg,gif,svg,dwg,dxf|max:20480',
+            'notes' => 'nullable|string',
+        ]);
+
+        $path = $request->file('file')->store('drawings');
+        $fileName = $request->file('file')->getClientOriginalName();
+        $fileSize = $request->file('file')->getSize();
+
+        $latestRev = $drawing->revisions()->latest()->first();
+
+        if ($latestRev) {
+            $latestRev->update([
+                'file_path' => $path,
+                'file_name' => $fileName,
+                'file_size' => $fileSize,
+                'notes' => $request->notes ?: $latestRev->notes,
+                'uploaded_by' => auth()->id(),
+            ]);
+        } else {
+            $drawing->revisions()->create([
+                'revision' => 'A.1',
+                'file_path' => $path,
+                'file_name' => $fileName,
+                'file_size' => $fileSize,
+                'notes' => $request->notes ?: 'Initial upload',
+                'uploaded_by' => auth()->id(),
+                'status' => 'draft',
+                'approval_state' => 'draft',
+            ]);
+        }
+
+        $this->auditService->log('updated', 'Drawing', $drawing->id, null, 'Draft file replaced');
+
+        return redirect()->route('drawings.show', $drawing)->with('success', 'Draft drawing file updated successfully.');
+    }
+
     public function downloadRevision(DrawingRevision $revision)
     {
         if (! $revision->file_path || ! Storage::exists($revision->file_path)) {
@@ -163,6 +215,7 @@ class DrawingController extends Controller
         }
 
         $drawing->update(['status' => 'pending_approval']);
+        $drawing->revisions()->latest()->first()?->update(['approval_state' => 'pending']);
 
         $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
             ->where('id', '!=', auth()->id())
@@ -172,5 +225,22 @@ class DrawingController extends Controller
         $this->auditService->log('approval_requested', 'Drawing', $drawing->id, null, 'Submitted for initial release approval');
 
         return back()->with('success', 'Drawing submitted for approval.');
+    }
+
+    public function reopen(Drawing $drawing)
+    {
+        $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if ($statusVal !== 'rejected') {
+            return back()->with('error', 'Only rejected drawings can be re-opened as draft.');
+        }
+
+        $drawing->update(['status' => 'draft']);
+        $drawing->revisions()->latest()->first()?->update([
+            'approval_state' => 'draft',
+            'status' => 'draft',
+        ]);
+        $this->auditService->log('reopened', 'Drawing', $drawing->id, null, 'Re-opened rejected drawing back to draft state for editing.');
+
+        return back()->with('success', 'Drawing reset to Draft state. You may now edit and re-submit.');
     }
 }

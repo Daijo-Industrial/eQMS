@@ -17,6 +17,9 @@
 {{-- APQP Pipeline Traceability Navigation --}}
 <x-apqp-pipeline :part="$controlPlan->part" currentStage="control_plan" />
 
+{{-- Approval Rejection Warning Banner --}}
+<x-rejection-banner :approvable="$controlPlan" />
+
 <div class="space-y-6">
     <x-card header="Control Plan Information & APQP Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">

@@ -18,6 +18,10 @@ class DrawingCharacteristicController extends Controller
 
     public function store(Request $request, Drawing $drawing)
     {
+        $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if (in_array($statusVal, ['rejected', 'pending_approval'])) {
+            return back()->with('error', "Cannot modify characteristics while drawing is {$statusVal}. Re-open as draft first.");
+        }
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:key,standard',
@@ -53,6 +57,11 @@ class DrawingCharacteristicController extends Controller
 
     public function destroy(Drawing $drawing, Characteristic $characteristic)
     {
+        $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if (in_array($statusVal, ['rejected', 'pending_approval'])) {
+            return back()->with('error', "Cannot modify characteristics while drawing is {$statusVal}. Re-open as draft first.");
+        }
+
         $name = $characteristic->name;
         $characteristic->delete();
 

@@ -37,13 +37,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Parts
     Route::resource('parts', PartController::class);
     Route::post('parts/{part}/request-approval', [PartController::class, 'requestApproval'])->name('parts.request-approval');
+    Route::post('parts/{part}/reopen', [PartController::class, 'reopen'])->name('parts.reopen');
     
     // Engineering Routes (Drawings, DFMEA, Change Requests)
     Route::middleware('role:admin,engineering,quality_engineer')->group(function () {
         Route::resource('drawings', DrawingController::class);
         Route::post('drawings/{drawing}/request-approval', [DrawingController::class, 'requestApproval'])->name('drawings.request-approval');
+        Route::post('drawings/{drawing}/reopen', [DrawingController::class, 'reopen'])->name('drawings.reopen');
         Route::get('drawings/{drawing}/revisions/create', [DrawingController::class, 'addRevision'])->name('drawings.revisions.create');
         Route::post('drawings/{drawing}/revisions', [DrawingController::class, 'storeRevision'])->name('drawings.revisions.store');
+        Route::post('drawings/{drawing}/update-draft-file', [DrawingController::class, 'updateDraftFile'])->name('drawings.update-draft-file');
         Route::get('drawings/revisions/{revision}/download', [DrawingController::class, 'downloadRevision'])->name('drawings.revisions.download');
         Route::get('drawings/revisions/{revision}/preview', [DrawingController::class, 'previewRevision'])->name('drawings.revisions.preview');
         Route::post('drawings/{drawing}/characteristics', [App\Http\Controllers\DrawingCharacteristicController::class, 'store'])->name('drawings.characteristics.store');

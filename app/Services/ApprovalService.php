@@ -59,7 +59,27 @@ class ApprovalService
 
         if ($approval->approvable instanceof \App\Models\ChangeRequest) {
             $approval->approvable->update(['status' => 'approved']);
-        } elseif ($approval->approvable instanceof \App\Models\Drawing || $approval->approvable instanceof \App\Models\Part) {
+        } elseif ($approval->approvable instanceof \App\Models\Drawing) {
+            $approval->approvable->update(['status' => 'active']);
+            $approval->approvable->revisions()->latest()->first()?->update([
+                'approval_state' => 'approved',
+                'status' => 'released',
+            ]);
+        } elseif ($approval->approvable instanceof \App\Models\Part) {
+            $approval->approvable->update(['status' => 'active']);
+        } elseif ($approval->approvable instanceof \App\Models\Dfmea) {
+            $approval->approvable->update(['status' => 'active']);
+            $approval->approvable->revisions()->latest()->first()?->update([
+                'approval_state' => 'approved',
+                'status' => 'active',
+            ]);
+        } elseif ($approval->approvable instanceof \App\Models\Pfmea) {
+            $approval->approvable->update(['status' => 'active']);
+            $approval->approvable->revisions()->latest()->first()?->update([
+                'approval_state' => 'approved',
+                'status' => 'active',
+            ]);
+        } elseif (method_exists($approval->approvable, 'update')) {
             $approval->approvable->update(['status' => 'active']);
         }
 
@@ -102,8 +122,28 @@ class ApprovalService
 
         if ($approval->approvable instanceof \App\Models\ChangeRequest) {
             $approval->approvable->update(['status' => 'rejected']);
-        } elseif ($approval->approvable instanceof \App\Models\Drawing || $approval->approvable instanceof \App\Models\Part) {
-            $approval->approvable->update(['status' => 'draft']);
+        } elseif ($approval->approvable instanceof \App\Models\Drawing) {
+            $approval->approvable->update(['status' => 'rejected']);
+            $approval->approvable->revisions()->latest()->first()?->update([
+                'approval_state' => 'rejected',
+                'status' => 'rejected',
+            ]);
+        } elseif ($approval->approvable instanceof \App\Models\Part) {
+            $approval->approvable->update(['status' => 'rejected']);
+        } elseif ($approval->approvable instanceof \App\Models\Dfmea) {
+            $approval->approvable->update(['status' => 'rejected']);
+            $approval->approvable->revisions()->latest()->first()?->update([
+                'approval_state' => 'rejected',
+                'status' => 'rejected',
+            ]);
+        } elseif ($approval->approvable instanceof \App\Models\Pfmea) {
+            $approval->approvable->update(['status' => 'rejected']);
+            $approval->approvable->revisions()->latest()->first()?->update([
+                'approval_state' => 'rejected',
+                'status' => 'rejected',
+            ]);
+        } elseif (method_exists($approval->approvable, 'update')) {
+            $approval->approvable->update(['status' => 'rejected']);
         }
 
         ApprovalHistory::create([

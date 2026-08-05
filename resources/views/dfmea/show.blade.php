@@ -22,6 +22,9 @@
 {{-- APQP Pipeline Traceability Navigation --}}
 <x-apqp-pipeline :part="$dfmea->part" currentStage="dfmea" />
 
+{{-- Approval Rejection Warning Banner --}}
+<x-rejection-banner :approvable="$dfmea" />
+
 <div class="space-y-6">
     <x-card header="DFMEA Overview">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">

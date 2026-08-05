@@ -70,7 +70,6 @@ class ApqpTraceabilityTest extends TestCase
             'process_flow_id' => $processFlow->id,
             'title' => 'Control Plan Test',
             'revision' => 'A',
-            'type' => 'production',
             'status' => 'active',
             'owner_id' => $engineer->id,
         ]);

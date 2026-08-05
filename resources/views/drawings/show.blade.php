@@ -33,10 +33,22 @@
                     </x-button>
                 </a>
             @endif
-            <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'add-revision')">Add Revision</x-button>
+            @if($drawingStatusVal === 'draft' || $drawingStatusVal === 'review_required')
+                <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'replace-draft-file')">Replace Draft File</x-button>
+            @elseif($drawingStatusVal === 'active' || $drawingStatusVal === 'released')
+                <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'add-revision')">Add New Revision</x-button>
+            @endif
         </div>
     </x-slot:actions>
 </x-page-header>
+
+{{-- APQP Pipeline Traceability Navigation --}}
+@if($drawing->part)
+    <x-apqp-pipeline :part="$drawing->part" currentStage="drawing" />
+@endif
+
+{{-- Approval Rejection Warning Banner --}}
+<x-rejection-banner :approvable="$drawing" />
 
 <div class="space-y-6" x-data="{ 
     previewOpen: false, 
@@ -77,9 +89,17 @@
         <x-card class="bg-slate-800/80">
             <div class="text-xs text-slate-400 font-medium">Current Status</div>
             <div class="mt-2">
-                <x-badge :type="is_object($drawing->status) ? $drawing->status->badgeType() : 'info'">
-                    {{ is_object($drawing->status) ? $drawing->status->label() : ucfirst($drawing->status) }}
-                </x-badge>
+                @if($drawingStatusVal === 'active' || $drawingStatusVal === 'released')
+                    <x-badge type="success">Active / Released</x-badge>
+                @elseif($drawingStatusVal === 'pending_approval')
+                    <x-badge type="secondary">Pending Approval</x-badge>
+                @elseif($drawingStatusVal === 'review_required')
+                    <x-badge type="warning">Review Required</x-badge>
+                @elseif($drawingStatusVal === 'rejected')
+                    <x-badge type="danger">Rejected</x-badge>
+                @else
+                    <x-badge type="info">Draft</x-badge>
+                @endif
             </div>
             <div class="text-xs text-slate-400 mt-2">{{ $drawing->revisions->count() }} Revision(s) Recorded</div>
         </x-card>
@@ -133,10 +153,12 @@
                     <td class="px-6 py-4 text-sm">
                         @if($revision->approval_state === 'approved' || $revision->status === 'released')
                             <x-badge type="success">Released</x-badge>
-                        @elseif($revision->approval_state === 'pending')
-                            <x-badge type="warning">Pending</x-badge>
+                        @elseif($revision->approval_state === 'pending' || $drawingStatusVal === 'pending_approval')
+                            <x-badge type="warning">Pending Review</x-badge>
+                        @elseif($drawingStatusVal === 'review_required' && $loop->last)
+                            <x-badge type="warning">Review Required</x-badge>
                         @else
-                            <x-badge type="info">{{ ucfirst($revision->status ?? 'Draft') }}</x-badge>
+                            <x-badge type="info">Draft</x-badge>
                         @endif
                     </td>
                     <td class="px-6 py-4 text-sm">
@@ -336,6 +358,24 @@
         </div>
     </div>
 </div>
+
+<x-modal name="replace-draft-file" title="Replace Draft Drawing File">
+    <form action="{{ route('drawings.update-draft-file', $drawing) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-4">
+        @csrf
+        <div>
+            <label for="draft_file" class="block text-sm font-medium text-slate-300 mb-1">Select New File (PDF, Image, CAD) *</label>
+            <input type="file" id="draft_file" name="file" required class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-slate-200">
+        </div>
+        <div>
+            <label for="draft_notes" class="block text-sm font-medium text-slate-300 mb-1">Update Notes</label>
+            <x-input id="draft_notes" name="notes" placeholder="e.g. Updated dimensions / fixed title block" class="w-full" />
+        </div>
+        <div class="flex justify-end space-x-3 pt-4 border-t border-slate-700">
+            <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'replace-draft-file')">Cancel</x-button>
+            <x-button type="submit" variant="primary">Replace File</x-button>
+        </div>
+    </form>
+</x-modal>
 
 <x-modal name="add-revision" title="Add Revision">
     <div class="p-6">

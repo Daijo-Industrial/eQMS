@@ -42,7 +42,7 @@ class PartShowTabbedDocumentMatrixTest extends TestCase
         $response->assertStatus(200);
 
         // Assert Alpine tab buttons render
-        $response->assertSee("activeTab: 'all'", false);
+        $response->assertSee("docSubTab: 'all'", false);
         $response->assertSee('All Docs');
         $response->assertSee('Drawings');
         $response->assertSee('DFMEAs');

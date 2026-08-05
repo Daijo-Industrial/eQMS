@@ -28,7 +28,7 @@ class DfmeaController extends Controller
 
     public function create()
     {
-        $parts = Part::with(['dfmeas.revisions'])->get();
+        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->with(['dfmeas.revisions'])->get();
 
         $partsMetadata = [];
         foreach ($parts as $part) {

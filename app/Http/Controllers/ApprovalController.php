@@ -24,6 +24,15 @@ class ApprovalController extends Controller
     public function show(Approval $approval)
     {
         $approval->load(['approvable', 'requestedBy', 'assignedTo', 'histories']);
+
+        if ($approval->approvable instanceof \App\Models\Drawing) {
+            $approval->approvable->load(['part', 'revisions.characteristics', 'owner']);
+        } elseif ($approval->approvable instanceof \App\Models\Part) {
+            $approval->approvable->load(['drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'owner']);
+        } elseif ($approval->approvable instanceof \App\Models\ChangeRequest) {
+            $approval->approvable->load(['user']);
+        }
+
         return view('approvals.show', compact('approval'));
     }
 

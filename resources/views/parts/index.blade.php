@@ -63,9 +63,15 @@
                 <td class="px-6 py-4 text-sm text-slate-400">{{ $part->owner->name ?? 'System' }}</td>
                 <td class="px-6 py-4 text-sm space-x-3">
                     <a href="{{ route('parts.show', $part) }}" class="text-blue-400 hover:underline">View</a>
-                    @if(($part->status->value ?? $part->status) === 'draft')
+                    @php $pStatus = $part->status->value ?? (string)$part->status; @endphp
+                    @if($pStatus === 'draft')
                         <a href="{{ route('parts.edit', $part) }}" class="text-slate-400 hover:underline">Edit</a>
-                    @else
+                    @elseif($pStatus === 'rejected')
+                        <form action="{{ route('parts.reopen', $part) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" class="text-emerald-400 hover:underline font-semibold" title="Re-open rejected part to draft for editing">Re-Open</button>
+                        </form>
+                    @elseif($pStatus === 'active')
                         <a href="{{ route('change-requests.create', ['entity_type' => 'Part', 'entity_id' => $part->id]) }}" class="text-amber-400 hover:underline font-semibold" title="Submit Engineering Change Request">Request ECR</a>
                     @endif
                     <form action="{{ route('parts.destroy', $part) }}" method="POST" class="inline-block" onsubmit="return confirm('Are you sure you want to delete this part?')">

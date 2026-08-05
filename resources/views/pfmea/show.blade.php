@@ -22,6 +22,9 @@
 {{-- APQP Pipeline Traceability Navigation --}}
 <x-apqp-pipeline :part="$pfmea->part" currentStage="pfmea" />
 
+{{-- Approval Rejection Warning Banner --}}
+<x-rejection-banner :approvable="$pfmea" />
+
 <div class="space-y-6">
     <x-card header="PFMEA Information">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">

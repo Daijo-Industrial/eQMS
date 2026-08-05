@@ -25,7 +25,7 @@ class ControlPlanController extends Controller
 
     public function create()
     {
-        $parts = Part::all();
+        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->get();
         return view('control-plans.create', compact('parts'));
     }
 

@@ -24,7 +24,7 @@ class ProcessFlowController extends Controller
 
     public function create()
     {
-        $parts = Part::all();
+        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->get();
         return view('process-flows.create', compact('parts'));
     }
 

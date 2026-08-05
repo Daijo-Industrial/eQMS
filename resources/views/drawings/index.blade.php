@@ -61,11 +61,17 @@
                     <a href="{{ route('drawings.show', $drawing) }}" class="text-blue-400 hover:text-blue-300 transition-colors">
                         View
                     </a>
-                    @if($drawing->status === 'draft')
+                    @php $dStatus = $drawing->status->value ?? (string)$drawing->status; @endphp
+                    @if($dStatus === 'draft')
                         <a href="{{ route('drawings.edit', $drawing) }}" class="text-slate-400 hover:text-slate-200 transition-colors">
                             Edit
                         </a>
-                    @else
+                    @elseif($dStatus === 'rejected')
+                        <form action="{{ route('drawings.reopen', $drawing) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" class="text-emerald-400 hover:underline font-semibold" title="Re-open rejected drawing to draft for editing">Re-Open</button>
+                        </form>
+                    @elseif($dStatus === 'active')
                         <a href="{{ route('change-requests.create', ['entity_type' => 'Drawing', 'entity_id' => $drawing->id]) }}" class="text-amber-400 hover:text-amber-300 font-semibold transition-colors" title="Submit Engineering Change Request">
                             Request ECR
                         </a>

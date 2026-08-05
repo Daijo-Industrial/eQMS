@@ -62,6 +62,9 @@ class PartController extends Controller
     public function edit(Part $part)
     {
         $statusVal = $part->status?->value ?? (string)$part->status;
+        if ($statusVal === 'rejected') {
+            return redirect()->route('parts.show', $part)->with('error', 'This part is currently in Rejected status. Click "Re-Open as Draft" to unlock it for editing.');
+        }
         if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
@@ -72,6 +75,9 @@ class PartController extends Controller
     public function update(UpdatePartRequest $request, Part $part)
     {
         $statusVal = $part->status?->value ?? (string)$part->status;
+        if ($statusVal === 'rejected') {
+            return redirect()->route('parts.show', $part)->with('error', 'This part is currently in Rejected status. Click "Re-Open as Draft" to unlock it for editing.');
+        }
         if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
@@ -100,14 +106,31 @@ class PartController extends Controller
 
         $part->update(['status' => 'pending_approval']);
 
-        $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
-            ->where('id', '!=', auth()->id())
-            ->first() ?? \App\Models\User::first();
+        $approverId = request('approver_id');
+        $approver = $approverId ? \App\Models\User::find($approverId) : null;
+        if (! $approver) {
+            $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
+                ->where('id', '!=', auth()->id())
+                ->first() ?? \App\Models\User::first();
+        }
 
         $this->approvalService->requestApproval($part, $approver, "Initial Release Approval: {$part->part_number}");
         $this->auditService->log('approval_requested', 'Part', $part->id, null, 'Submitted for initial release approval');
 
         return back()->with('success', 'Part submitted for approval.');
+    }
+
+    public function reopen(Part $part)
+    {
+        $statusVal = $part->status?->value ?? (string)$part->status;
+        if ($statusVal !== 'rejected') {
+            return back()->with('error', 'Only rejected parts can be re-opened as draft.');
+        }
+
+        $part->update(['status' => 'draft']);
+        $this->auditService->log('reopened', 'Part', $part->id, null, 'Re-opened rejected part back to draft state for editing.');
+
+        return back()->with('success', 'Part reset to Draft state. You may now edit and re-submit.');
     }
 
     // -------------------------------------------------------------------------

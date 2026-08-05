@@ -8,6 +8,7 @@ enum PartStatus: string
     case PENDING_APPROVAL = 'pending_approval';
     case REVIEW_REQUIRED = 'review_required';
     case ACTIVE = 'active';
+    case REJECTED = 'rejected';
     case ARCHIVED = 'archived';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum PartStatus: string
             self::PENDING_APPROVAL => 'Pending Approval',
             self::REVIEW_REQUIRED => 'Review Required',
             self::ACTIVE => 'Active (Production)',
+            self::REJECTED => 'Rejected',
             self::ARCHIVED => 'Archived',
         };
     }
@@ -28,6 +30,7 @@ enum PartStatus: string
             self::PENDING_APPROVAL => 'secondary',
             self::REVIEW_REQUIRED => 'warning',
             self::ACTIVE => 'success',
+            self::REJECTED => 'danger',
             self::ARCHIVED => 'danger',
         };
     }

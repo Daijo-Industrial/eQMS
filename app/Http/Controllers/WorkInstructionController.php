@@ -26,7 +26,7 @@ class WorkInstructionController extends Controller
 
     public function create()
     {
-        $parts = Part::with('controlPlans')->get();
+        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->with('controlPlans')->get();
         $controlPlans = ControlPlan::all();
         return view('work-instructions.create', compact('parts', 'controlPlans'));
     }

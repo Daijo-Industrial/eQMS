@@ -30,6 +30,9 @@
 {{-- APQP Pipeline Traceability Navigation --}}
 <x-apqp-pipeline :part="$workInstruction->part" currentStage="work_instruction" />
 
+{{-- Approval Rejection Warning Banner --}}
+<x-rejection-banner :approvable="$workInstruction" />
+
 <div class="space-y-6">
     <x-card header="Work Instruction Overview & Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
