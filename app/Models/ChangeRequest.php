@@ -37,6 +37,17 @@ class ChangeRequest extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'status' => \App\Enums\ChangeRequestStatus::class,
+        'resolved_at' => 'datetime',
+        'effective_date' => 'date',
+    ];
+
+    /**
      * Get the affected relation.
      */
     public function affected(): MorphTo

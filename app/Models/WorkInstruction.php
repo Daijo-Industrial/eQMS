@@ -43,6 +43,7 @@ class WorkInstruction extends Model
     {
         return [
             'locked' => 'boolean',
+            'status' => \App\Enums\DocumentStatus::class,
         ];
     }
 

@@ -50,16 +50,16 @@ class UpstreamChangePropagationTest extends TestCase
 
         // Assert downstream entity status updates
         $dfmea->refresh();
-        $this->assertEquals('review_required', $dfmea->status);
+        $this->assertEquals('review_required', $dfmea->status?->value ?? $dfmea->status);
 
         $pfmea->refresh();
-        $this->assertEquals('review_required', $pfmea->status);
+        $this->assertEquals('review_required', $pfmea->status?->value ?? $pfmea->status);
 
         $flow->refresh();
-        $this->assertEquals('review_required', $flow->status);
+        $this->assertEquals('review_required', $flow->status?->value ?? $flow->status);
 
         $cp->refresh();
-        $this->assertEquals('outdated', $cp->status);
+        $this->assertEquals('outdated', $cp->status?->value ?? $cp->status);
 
         $wi->refresh();
         $this->assertTrue((bool)$wi->locked);

@@ -39,6 +39,7 @@ class PpapPackage extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'status' => \App\Enums\PpapStatus::class,
         'submission_date' => 'datetime',
         'due_date' => 'datetime',
         'effective_date' => 'datetime',

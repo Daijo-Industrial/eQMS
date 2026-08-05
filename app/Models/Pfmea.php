@@ -31,6 +31,15 @@ class Pfmea extends Model
         'status'
     ];
 
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'status' => \App\Enums\DocumentStatus::class,
+    ];
+
     public function dfmea(): BelongsTo
     {
         return $this->belongsTo(Dfmea::class);

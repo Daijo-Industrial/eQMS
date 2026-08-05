@@ -41,21 +41,21 @@ class DraftInitialApprovalWorkflowTest extends TestCase
         ]);
 
         $drawing = Drawing::where('title', 'Draft Engine Bracket Drawing')->firstOrFail();
-        $this->assertEquals('draft', $drawing->status);
+        $this->assertEquals('draft', $drawing->status?->value ?? $drawing->status);
 
         // 2. Submit Draft Drawing for Initial Approval
         $submitResponse = $this->actingAs($engineer)->post(route('drawings.request-approval', $drawing));
         $submitResponse->assertRedirect();
 
         $drawing->refresh();
-        $this->assertEquals('pending_approval', $drawing->status);
+        $this->assertEquals('pending_approval', $drawing->status?->value ?? $drawing->status);
 
         // 3. Verify Approval Request created in /approvals
         $approval = Approval::where('approvable_type', 'App\Models\Drawing')
             ->where('approvable_id', $drawing->id)
             ->firstOrFail();
 
-        $this->assertEquals('pending', $approval->status);
+        $this->assertEquals('pending', $approval->status?->value ?? $approval->status);
 
         // 4. Admin approves request
         $approveResponse = $this->actingAs($admin)->post(route('approvals.approve', $approval), [
@@ -65,7 +65,7 @@ class DraftInitialApprovalWorkflowTest extends TestCase
         $approveResponse->assertRedirect(route('approvals.index'));
 
         $drawing->refresh();
-        $this->assertEquals('active', $drawing->status);
+        $this->assertEquals('active', $drawing->status?->value ?? $drawing->status);
     }
 
     public function test_draft_part_can_be_submitted_for_approval_and_activated()
@@ -85,7 +85,7 @@ class DraftInitialApprovalWorkflowTest extends TestCase
         $response->assertRedirect();
 
         $part->refresh();
-        $this->assertEquals('pending_approval', $part->status);
+        $this->assertEquals('pending_approval', $part->status?->value ?? $part->status);
 
         // Verify Pending Approval badge renders on show page
         $showView = $this->actingAs($engineer)->get(route('parts.show', $part));
@@ -101,6 +101,6 @@ class DraftInitialApprovalWorkflowTest extends TestCase
         ]);
 
         $part->refresh();
-        $this->assertEquals('active', $part->status);
+        $this->assertEquals('active', $part->status?->value ?? $part->status);
     }
 }

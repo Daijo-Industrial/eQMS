@@ -40,14 +40,15 @@
                     Level {{ $package->level ?? 3 }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if($package->status === 'approved')
+                    @php $packageStatus = is_object($package->status) ? $package->status->value : ($package->status ?? ''); @endphp
+                    @if($packageStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
-                    @elseif($package->status === 'rejected')
+                    @elseif($packageStatus === 'rejected')
                         <x-badge type="danger">Rejected</x-badge>
-                    @elseif($package->status === 'submitted')
+                    @elseif($packageStatus === 'submitted')
                         <x-badge type="warning">In Review</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($package->status ?? 'Draft') }}</x-badge>
+                        <x-badge type="info">{{ is_object($package->status) ? $package->status->label() : ucfirst($package->status ?? 'Draft') }}</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium space-x-2">

@@ -23,10 +23,18 @@ class DfmeaRevision extends Model
      */
     protected $fillable = [
         'dfmea_id',
+        'revision',
         'revision_number',
         'content',
+        'severity',
+        'occurrence',
+        'detection',
+        'rpn',
+        'recommended_actions',
         'reviewed_by',
-        'status'
+        'status',
+        'approval_state',
+        'effective_date'
     ];
 
     /**

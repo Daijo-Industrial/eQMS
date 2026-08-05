@@ -46,12 +46,13 @@
                     {{ $dfmea->rpn_max ?? 120 }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if(($dfmea->status ?? 'active') === 'active' || ($dfmea->status ?? '') === 'approved')
+                    @php $dfmeaStatus = is_object($dfmea->status) ? $dfmea->status->value : ($dfmea->status ?? ''); @endphp
+                    @if($dfmeaStatus === 'active' || $dfmeaStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
-                    @elseif(($dfmea->status ?? '') === 'review_required')
+                    @elseif($dfmeaStatus === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($dfmea->status ?? 'Draft') }}</x-badge>
+                        <x-badge type="info">{{ is_object($dfmea->status) ? $dfmea->status->label() : ucfirst($dfmea->status ?? 'Draft') }}</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">

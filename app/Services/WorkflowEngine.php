@@ -42,12 +42,17 @@ class WorkflowEngine
     {
         $blockers = [];
 
+        $isApproved = function($status) {
+            $val = is_object($status) && isset($status->value) ? $status->value : (string)$status;
+            return in_array($val, ['approved', 'released', 'active']);
+        };
+
         // 1. Drawing Check
         $drawings = $part->drawings;
         if ($drawings->isEmpty()) {
             $blockers[] = 'Engineering Drawing is missing.';
         } else {
-            $hasApprovedDrawing = $drawings->contains(fn($d) => in_array($d->status, ['approved', 'released', 'active']));
+            $hasApprovedDrawing = $drawings->contains(fn($d) => $isApproved($d->status));
             if (!$hasApprovedDrawing) {
                 $blockers[] = 'Approved Engineering Drawing is required.';
             }
@@ -58,7 +63,7 @@ class WorkflowEngine
         if ($dfmeas->isEmpty()) {
             $blockers[] = 'DFMEA documentation is missing.';
         } else {
-            $hasApprovedDfmea = $dfmeas->contains(fn($d) => in_array($d->status, ['approved', 'released', 'active']));
+            $hasApprovedDfmea = $dfmeas->contains(fn($d) => $isApproved($d->status));
             if (!$hasApprovedDfmea) {
                 $blockers[] = 'Approved DFMEA is required.';
             }
@@ -69,7 +74,7 @@ class WorkflowEngine
         if ($pfmeas->isEmpty()) {
             $blockers[] = 'PFMEA documentation is missing.';
         } else {
-            $hasApprovedPfmea = $pfmeas->contains(fn($p) => in_array($p->status, ['approved', 'released', 'active']));
+            $hasApprovedPfmea = $pfmeas->contains(fn($p) => $isApproved($p->status));
             if (!$hasApprovedPfmea) {
                 $blockers[] = 'Approved PFMEA is required.';
             }
@@ -80,7 +85,7 @@ class WorkflowEngine
         if ($controlPlans->isEmpty()) {
             $blockers[] = 'Control Plan is missing.';
         } else {
-            $hasApprovedControlPlan = $controlPlans->contains(fn($c) => in_array($c->status, ['approved', 'released', 'active']));
+            $hasApprovedControlPlan = $controlPlans->contains(fn($c) => $isApproved($c->status));
             if (!$hasApprovedControlPlan) {
                 $blockers[] = 'Approved Control Plan is required.';
             }
@@ -91,7 +96,7 @@ class WorkflowEngine
         if ($workInstructions->isEmpty()) {
             $blockers[] = 'Work Instructions are missing.';
         } else {
-            $hasLockedOrUnapproved = $workInstructions->contains(fn($w) => $w->locked || !in_array($w->status, ['approved', 'released', 'active']));
+            $hasLockedOrUnapproved = $workInstructions->contains(fn($w) => $w->locked || !$isApproved($w->status));
             if ($hasLockedOrUnapproved) {
                 $blockers[] = 'All Work Instructions must be unlocked and approved.';
             }
@@ -102,7 +107,7 @@ class WorkflowEngine
         if ($ppapPackages->isEmpty()) {
             $blockers[] = 'PPAP Package submission is missing.';
         } else {
-            $hasApprovedPpap = $ppapPackages->contains(fn($p) => in_array($p->status, ['approved', 'released']));
+            $hasApprovedPpap = $ppapPackages->contains(fn($p) => $isApproved($p->status));
             if (!$hasApprovedPpap) {
                 $blockers[] = 'Approved PPAP Package is required.';
             }
@@ -150,7 +155,7 @@ class WorkflowEngine
                 'entity_type' => 'Drawing',
                 'entity_id' => $d->id,
                 'name' => $d->title ?? "Drawing #{$d->id}",
-                'details' => "Status: {$d->status}"
+                'details' => "Status: " . ($d->status?->value ?? (string)$d->status)
             ];
         }
 
@@ -159,7 +164,7 @@ class WorkflowEngine
                 'entity_type' => 'DFMEA',
                 'entity_id' => $df->id,
                 'name' => $df->title ?? "DFMEA #{$df->id}",
-                'details' => "Status: {$df->status}"
+                'details' => "Status: " . ($df->status?->value ?? (string)$df->status)
             ];
         }
 
@@ -168,7 +173,7 @@ class WorkflowEngine
                 'entity_type' => 'PFMEA',
                 'entity_id' => $pf->id,
                 'name' => $pf->title ?? "PFMEA #{$pf->id}",
-                'details' => "Status: {$pf->status}"
+                'details' => "Status: " . ($pf->status?->value ?? (string)$pf->status)
             ];
         }
 
@@ -204,7 +209,7 @@ class WorkflowEngine
                 'entity_type' => 'PpapPackage',
                 'entity_id' => $ppap->id,
                 'name' => "PPAP Level {$ppap->level} Package",
-                'details' => "Status: {$ppap->status}"
+                'details' => "Status: " . ($ppap->status?->value ?? (string)$ppap->status)
             ];
         }
 

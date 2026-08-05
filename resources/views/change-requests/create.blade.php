@@ -30,7 +30,7 @@
                             <option value="">Select Part</option>
                             @foreach($parts as $part)
                                 <option value="{{ $part->id }}" {{ old('entity_id', request('entity_id')) == $part->id ? 'selected' : '' }}>
-                                    Part: {{ $part->part_number }} - {{ $part->name }} ({{ ucfirst($part->status) }})
+                                    Part: {{ $part->part_number }} - {{ $part->name }} ({{ is_object($part->status) ? $part->status->label() : ucfirst($part->status) }})
                                 </option>
                             @endforeach
                         </select>
@@ -43,7 +43,7 @@
                             <option value="">Select Drawing</option>
                             @foreach($drawings as $drawing)
                                 <option value="{{ $drawing->id }}" {{ old('entity_id', request('entity_id')) == $drawing->id ? 'selected' : '' }}>
-                                    Drawing: {{ $drawing->drawing_number }} - {{ $drawing->title }} ({{ ucfirst($drawing->status) }})
+                                    Drawing: {{ $drawing->drawing_number }} - {{ $drawing->title }} ({{ is_object($drawing->status) ? $drawing->status->label() : ucfirst($drawing->status) }})
                                 </option>
                             @endforeach
                         </select>

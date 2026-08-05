@@ -32,6 +32,15 @@ class Drawing extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'status' => \App\Enums\DocumentStatus::class,
+    ];
+
+    /**
      * Get the part relation.
      */
     public function part(): BelongsTo

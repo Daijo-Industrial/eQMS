@@ -33,9 +33,10 @@
             <div>
                 <dt class="text-sm font-medium text-slate-400">Status</dt>
                 <dd class="mt-1">
-                    @if($approval->status === 'approved')
+                    @php $approvalStatus = is_object($approval->status) ? $approval->status->value : ($approval->status ?? ''); @endphp
+                    @if($approvalStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
-                    @elseif($approval->status === 'rejected')
+                    @elseif($approvalStatus === 'rejected')
                         <x-badge type="danger">Rejected</x-badge>
                     @else
                         <x-badge type="warning">Pending Review</x-badge>
@@ -52,7 +53,7 @@
     </x-card>
 
     <x-card header="Approval Decision">
-        @if($approval->status === 'pending')
+        @if($approvalStatus === 'pending')
             <div class="space-y-6">
                 <!-- Approve Form -->
                 <form action="{{ route('approvals.approve', $approval) }}" method="POST" class="space-y-4">
@@ -88,7 +89,7 @@
             </div>
         @else
             <div class="p-4 bg-slate-800/50 rounded-lg border border-slate-700/50 text-center">
-                <p class="text-sm text-slate-300 font-medium">This approval request has been <strong>{{ ucfirst($approval->status) }}</strong>.</p>
+                <p class="text-sm text-slate-300 font-medium">This approval request has been <strong>{{ is_object($approval->status) ? $approval->status->label() : ucfirst($approval->status ?? '') }}</strong>.</p>
             </div>
         @endif
     </x-card>

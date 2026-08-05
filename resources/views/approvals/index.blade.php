@@ -28,9 +28,10 @@
                     {{ $approval->requestedBy?->name ?? ($approval->requester?->name ?? 'System User') }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                    @if($approval->status === 'approved')
+                    @php $approvalStatus = is_object($approval->status) ? $approval->status->value : ($approval->status ?? ''); @endphp
+                    @if($approvalStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
-                    @elseif($approval->status === 'rejected')
+                    @elseif($approvalStatus === 'rejected')
                         <x-badge type="danger">Rejected</x-badge>
                     @else
                         <x-badge type="warning">Pending Review</x-badge>

@@ -8,7 +8,8 @@
         <x-breadcrumbs :links="['PPAP Packages' => route('ppap.index'), 'Package #' . $ppap->id => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        @if($ppap->status !== 'approved' && $ppap->status !== 'submitted')
+        @php $ppapStatus = is_object($ppap->status) ? $ppap->status->value : ($ppap->status ?? ''); @endphp
+        @if($ppapStatus !== 'approved' && $ppapStatus !== 'submitted')
             <form action="{{ route('ppap.submit', $ppap) }}" method="POST" class="inline">
                 @csrf
                 <x-button variant="primary" type="submit">Submit Package for Approval</x-button>
@@ -46,16 +47,16 @@
             <div>
                 <dt class="text-sm font-medium text-slate-400">Overall Status</dt>
                 <dd class="mt-1">
-                    @if($ppap->status === 'approved')
+                    @if($ppapStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
-                    @elseif($ppap->status === 'submitted')
+                    @elseif($ppapStatus === 'submitted')
                         <x-badge type="warning">Submitted for Review</x-badge>
-                    @elseif($ppap->status === 'review_required')
+                    @elseif($ppapStatus === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
-                    @elseif($ppap->status === 'rejected')
+                    @elseif($ppapStatus === 'rejected')
                         <x-badge type="danger">Rejected</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($ppap->status) }}</x-badge>
+                        <x-badge type="info">{{ is_object($ppap->status) ? $ppap->status->label() : ucfirst($ppap->status ?? 'Draft') }}</x-badge>
                     @endif
                 </dd>
             </div>

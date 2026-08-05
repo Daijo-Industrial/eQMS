@@ -310,7 +310,7 @@ class DemoDataSeeder extends Seeder
                 'affected_entity_id' => $part1->id,
                 'description' => 'Engineering change to update cooling vane wall thickness from 3.0mm to 3.5mm to eliminate micro-fractures during severe thermal cycling tests.',
                 'priority' => 'high',
-                'status' => 'pending_approval',
+                'status' => 'pending',
                 'initiator_id' => $engineer->id,
             ]
         );

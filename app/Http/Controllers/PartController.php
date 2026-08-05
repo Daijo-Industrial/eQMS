@@ -57,7 +57,8 @@ class PartController extends Controller
 
     public function edit(Part $part)
     {
-        if ($part->status === 'active' || $part->status === 'released') {
+        $statusVal = $part->status?->value ?? (string)$part->status;
+        if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
 
@@ -66,7 +67,8 @@ class PartController extends Controller
 
     public function update(UpdatePartRequest $request, Part $part)
     {
-        if ($part->status === 'active' || $part->status === 'released') {
+        $statusVal = $part->status?->value ?? (string)$part->status;
+        if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
 
@@ -88,7 +90,7 @@ class PartController extends Controller
 
     public function requestApproval(Part $part)
     {
-        if (!in_array($part->status, ['draft', 'review_required'])) {
+        if (!in_array($part->status?->value ?? $part->status, ['draft', 'review_required'])) {
             return back()->with('error', 'Only draft or review-required parts can be submitted for approval.');
         }
 

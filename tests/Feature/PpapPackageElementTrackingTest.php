@@ -51,7 +51,7 @@ class PpapPackageElementTrackingTest extends TestCase
         $updateResponse->assertRedirect(route('ppap.show', $ppap));
 
         $element->refresh();
-        $this->assertEquals('approved', $element->approval_status);
+        $this->assertEquals('approved', $element->approval_status?->value ?? $element->approval_status);
         $this->assertEquals('Gage R&R study verified clean', $element->comments);
 
         // 4. Submit PPAP Package
@@ -59,6 +59,6 @@ class PpapPackageElementTrackingTest extends TestCase
         $submitResponse->assertRedirect(route('ppap.show', $ppap));
 
         $ppap->refresh();
-        $this->assertEquals('submitted', $ppap->status);
+        $this->assertEquals('submitted', $ppap->status?->value ?? $ppap->status);
     }
 }

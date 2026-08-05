@@ -22,7 +22,7 @@ class ChangeRequestService
     public function create(array $data): ChangeRequest
     {
         $data['initiator_id'] = auth()->id() ?? $data['initiator_id'] ?? null;
-        $data['status'] = 'pending_approval';
+        $data['status'] = 'pending';
 
         if (isset($data['entity_type']) && !isset($data['affected_entity_type'])) {
             $data['affected_entity_type'] = $data['entity_type'];

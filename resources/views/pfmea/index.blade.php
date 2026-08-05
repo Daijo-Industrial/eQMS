@@ -43,12 +43,13 @@
                     {{ $latestRev ? $latestRev->revision : 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if(($pfmea->status ?? 'active') === 'active' || ($pfmea->status ?? '') === 'approved')
+                    @php $pfmeaStatus = is_object($pfmea->status) ? $pfmea->status->value : ($pfmea->status ?? ''); @endphp
+                    @if($pfmeaStatus === 'active' || $pfmeaStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
-                    @elseif(($pfmea->status ?? '') === 'review_required')
+                    @elseif($pfmeaStatus === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($pfmea->status ?? 'Draft') }}</x-badge>
+                        <x-badge type="info">{{ is_object($pfmea->status) ? $pfmea->status->label() : ucfirst($pfmea->status ?? 'Draft') }}</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">

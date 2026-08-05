@@ -33,6 +33,16 @@ class Part extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'status' => \App\Enums\PartStatus::class,
+        'effective_date' => 'date',
+    ];
+
+    /**
      * Get the owner relation.
      */
     public function owner(): BelongsTo

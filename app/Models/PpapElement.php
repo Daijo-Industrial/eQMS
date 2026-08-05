@@ -36,6 +36,15 @@ class PpapElement extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'approval_status' => \App\Enums\PpapElementStatus::class,
+    ];
+
+    /**
      * Get the ppapPackage relation.
      */
     public function ppapPackage(): BelongsTo

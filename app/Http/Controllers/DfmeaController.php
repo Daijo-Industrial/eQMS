@@ -28,8 +28,26 @@ class DfmeaController extends Controller
 
     public function create()
     {
-        $parts = Part::all();
-        return view('dfmea.create', compact('parts'));
+        $parts = Part::with(['dfmeas.revisions'])->get();
+
+        $partsMetadata = [];
+        foreach ($parts as $part) {
+            $existingDfmea = $part->dfmeas->first();
+            $latestRev = $existingDfmea?->revisions?->last();
+
+            $partsMetadata[$part->id] = [
+                'id' => $part->id,
+                'part_number' => $part->part_number,
+                'name' => $part->name,
+                'status' => $part->status?->value ?? (string) $part->status,
+                'has_active_dfmea' => (bool) $existingDfmea,
+                'existing_dfmea_id' => $existingDfmea?->id,
+                'existing_dfmea_code' => $existingDfmea ? ($existingDfmea->document_number ?? ('DFMEA-' . str_pad($existingDfmea->id, 4, '0', STR_PAD_LEFT))) : null,
+                'existing_dfmea_rev' => $latestRev?->revision ?? 'A.1',
+            ];
+        }
+
+        return view('dfmea.create', compact('parts', 'partsMetadata'));
     }
 
     public function store(StoreDfmeaRequest $request)

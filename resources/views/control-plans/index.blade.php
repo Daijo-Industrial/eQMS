@@ -40,14 +40,15 @@
                     {{ $plan->revision ?? 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if(($plan->status ?? 'active') === 'active' || ($plan->status ?? '') === 'approved')
+                    @php $planStatus = is_object($plan->status) ? $plan->status->value : ($plan->status ?? ''); @endphp
+                    @if($planStatus === 'active' || $planStatus === 'approved')
                         <x-badge type="success">Active</x-badge>
-                    @elseif(($plan->status ?? '') === 'outdated')
+                    @elseif($planStatus === 'outdated')
                         <x-badge type="danger">Outdated</x-badge>
-                    @elseif(($plan->status ?? '') === 'review_required')
+                    @elseif($planStatus === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($plan->status ?? 'Draft') }}</x-badge>
+                        <x-badge type="info">{{ is_object($plan->status) ? $plan->status->label() : ucfirst($plan->status ?? 'Draft') }}</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">

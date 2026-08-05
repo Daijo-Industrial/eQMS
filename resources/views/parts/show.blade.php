@@ -8,7 +8,8 @@
         <x-breadcrumbs :links="['Parts' => route('parts.index'), $part->part_number => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        @if($part->status === 'draft' || $part->status === 'review_required')
+        @php $statusVal = $part->status instanceof \App\Enums\PartStatus ? $part->status->value : (string)$part->status; @endphp
+        @if($statusVal === 'draft' || $statusVal === 'review_required')
             <a href="{{ route('parts.edit', $part) }}">
                 <x-button variant="secondary">Edit Part</x-button>
             </a>
@@ -49,13 +50,13 @@
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Status</dt>
                     <dd class="mt-1">
-                        @if($part->status === 'active' || $part->status === 'released')
+                        @if($statusVal === 'active' || $statusVal === 'released')
                             <x-badge type="success">Active</x-badge>
-                        @elseif($part->status === 'pending_approval')
-                            <x-badge type="warning">Pending Approval</x-badge>
-                        @elseif($part->status === 'review_required')
+                        @elseif($statusVal === 'pending_approval')
+                            <x-badge type="secondary">Pending Approval</x-badge>
+                        @elseif($statusVal === 'review_required')
                             <x-badge type="warning">Review Required</x-badge>
-                        @elseif($part->status === 'obsolete')
+                        @elseif($statusVal === 'obsolete')
                             <x-badge type="danger">Obsolete</x-badge>
                         @else
                             <x-badge type="info">Draft</x-badge>
@@ -129,13 +130,9 @@
                                 <td class="px-6 py-4 text-xs font-semibold uppercase text-blue-400">Drawing</td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $drw->drawing_number }} - {{ $drw->title }}</td>
                                 <td class="px-6 py-4 text-sm">
-                                    @if(in_array($drw->status, ['active', 'released']))
-                                        <x-badge type="success">{{ ucfirst($drw->status) }}</x-badge>
-                                    @elseif($drw->status === 'review_required')
-                                        <x-badge type="warning">Review Required</x-badge>
-                                    @else
-                                        <x-badge type="info">{{ ucfirst($drw->status) }}</x-badge>
-                                    @endif
+                                    <x-badge :type="is_object($drw->status) ? $drw->status->badgeType() : 'info'">
+                                        {{ is_object($drw->status) ? $drw->status->label() : ucfirst($drw->status) }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     <a href="{{ route('drawings.show', $drw) }}" class="text-blue-400 hover:underline text-xs font-medium">View Drawing &rarr;</a>
@@ -149,13 +146,9 @@
                                 <td class="px-6 py-4 text-xs font-semibold uppercase text-purple-400">DFMEA</td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $dfmea->title }}</td>
                                 <td class="px-6 py-4 text-sm">
-                                    @if($dfmea->status === 'active' || $dfmea->status === 'released')
-                                        <x-badge type="success">Active</x-badge>
-                                    @elseif($dfmea->status === 'review_required')
-                                        <x-badge type="warning">Review Required</x-badge>
-                                    @else
-                                        <x-badge type="info">{{ ucfirst($dfmea->status) }}</x-badge>
-                                    @endif
+                                    <x-badge :type="is_object($dfmea->status) ? $dfmea->status->badgeType() : 'info'">
+                                        {{ is_object($dfmea->status) ? $dfmea->status->label() : ucfirst($dfmea->status) }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     <a href="{{ route('dfmea.show', $dfmea) }}" class="text-blue-400 hover:underline text-xs font-medium">View DFMEA &rarr;</a>
@@ -169,13 +162,9 @@
                                 <td class="px-6 py-4 text-xs font-semibold uppercase text-amber-400">PFMEA</td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $pfmea->title }}</td>
                                 <td class="px-6 py-4 text-sm">
-                                    @if($pfmea->status === 'active' || $pfmea->status === 'released')
-                                        <x-badge type="success">Active</x-badge>
-                                    @elseif($pfmea->status === 'review_required')
-                                        <x-badge type="warning">Review Required</x-badge>
-                                    @else
-                                        <x-badge type="info">{{ ucfirst($pfmea->status) }}</x-badge>
-                                    @endif
+                                    <x-badge :type="is_object($pfmea->status) ? $pfmea->status->badgeType() : 'info'">
+                                        {{ is_object($pfmea->status) ? $pfmea->status->label() : ucfirst($pfmea->status) }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-400 hover:underline text-xs font-medium">View PFMEA &rarr;</a>
@@ -190,7 +179,9 @@
                                 <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $flow->title }}</td>
                                 <td class="px-6 py-4 text-sm">
                                     <span class="font-mono text-xs text-slate-300 mr-2">Rev {{ $flow->revision }}</span>
-                                    <x-badge type="success">{{ ucfirst($flow->status) }}</x-badge>
+                                    <x-badge :type="is_object($flow->status) ? $flow->status->badgeType() : 'info'">
+                                        {{ is_object($flow->status) ? $flow->status->label() : ucfirst($flow->status) }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     <a href="{{ route('process-flows.show', $flow) }}" class="text-blue-400 hover:underline text-xs font-medium">View Process Flow &rarr;</a>
@@ -205,11 +196,9 @@
                                 <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $cp->title }}</td>
                                 <td class="px-6 py-4 text-sm">
                                     <span class="font-mono text-xs text-slate-300 mr-2">Rev {{ $cp->revision }}</span>
-                                    @if($cp->status === 'outdated')
-                                        <x-badge type="warning">Outdated</x-badge>
-                                    @else
-                                        <x-badge type="success">{{ ucfirst($cp->status) }}</x-badge>
-                                    @endif
+                                    <x-badge :type="is_object($cp->status) ? $cp->status->badgeType() : 'info'">
+                                        {{ is_object($cp->status) ? $cp->status->label() : ucfirst($cp->status) }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     <a href="{{ route('control-plans.show', $cp) }}" class="text-blue-400 hover:underline text-xs font-medium">View Control Plan &rarr;</a>
@@ -227,7 +216,9 @@
                                     @if($wi->locked)
                                         <x-badge type="danger">Locked (Shopfloor)</x-badge>
                                     @else
-                                        <x-badge type="success">{{ ucfirst($wi->status) }}</x-badge>
+                                        <x-badge :type="is_object($wi->status) ? $wi->status->badgeType() : 'info'">
+                                            {{ is_object($wi->status) ? $wi->status->label() : ucfirst($wi->status) }}
+                                        </x-badge>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-sm">
@@ -242,13 +233,9 @@
                                 <td class="px-6 py-4 text-xs font-semibold uppercase text-indigo-400">PPAP Package</td>
                                 <td class="px-6 py-4 text-sm font-medium text-slate-100">Level {{ $ppap->level }} Submission</td>
                                 <td class="px-6 py-4 text-sm">
-                                    @if($ppap->status === 'approved')
-                                        <x-badge type="success">Approved</x-badge>
-                                    @elseif($ppap->status === 'review_required')
-                                        <x-badge type="warning">Review Required</x-badge>
-                                    @else
-                                        <x-badge type="info">{{ ucfirst($ppap->status) }}</x-badge>
-                                    @endif
+                                    <x-badge :type="is_object($ppap->status) ? $ppap->status->badgeType() : 'info'">
+                                        {{ is_object($ppap->status) ? $ppap->status->label() : ucfirst($ppap->status) }}
+                                    </x-badge>
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     <a href="{{ route('ppap.show', $ppap) }}" class="text-blue-400 hover:underline text-xs font-medium">View PPAP &rarr;</a>

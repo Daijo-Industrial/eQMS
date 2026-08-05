@@ -41,6 +41,7 @@ class ProcessFlow extends Model
     {
         return [
             'content' => 'array',
+            'status' => \App\Enums\DocumentStatus::class,
         ];
     }
 

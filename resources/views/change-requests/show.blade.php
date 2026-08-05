@@ -12,7 +12,8 @@
             <a href="{{ route('change-requests.edit', $changeRequest) }}">
                 <x-button variant="secondary">Edit</x-button>
             </a>
-            @if($changeRequest->status === 'approved')
+            @php $crStatus = is_object($changeRequest->status) ? $changeRequest->status->value : ($changeRequest->status ?? ''); @endphp
+            @if($crStatus === 'approved')
                 <x-button variant="primary" x-data x-on:click="$dispatch('open-modal', 'resolve-modal')">Resolve Change Request</x-button>
             @endif
         </div>
@@ -48,17 +49,9 @@
             <div>
                 <dt class="text-sm font-medium text-slate-400">Status</dt>
                 <dd class="mt-1 text-sm">
-                    @if($changeRequest->status === 'resolved')
-                        <x-badge type="success">Resolved</x-badge>
-                    @elseif($changeRequest->status === 'approved')
-                        <x-badge type="success">Approved</x-badge>
-                    @elseif($changeRequest->status === 'rejected')
-                        <x-badge type="danger">Rejected</x-badge>
-                    @elseif($changeRequest->status === 'pending_approval')
-                        <x-badge type="warning">Pending Approval</x-badge>
-                    @else
-                        <x-badge type="info">{{ ucfirst($changeRequest->status ?? 'Draft') }}</x-badge>
-                    @endif
+                            <x-badge :type="is_object($changeRequest->status) ? $changeRequest->status->badgeType() : 'info'">
+                        {{ is_object($changeRequest->status) ? $changeRequest->status->label() : ucfirst($changeRequest->status ?? 'Draft') }}
+                    </x-badge>
                 </dd>
             </div>
             <div>
@@ -103,7 +96,8 @@
                         {{ $impact->impact_description }}
                     </td>
                     <td class="px-6 py-4 text-sm">
-                        @if($impact->status === 'resolved')
+                        @php $impactStatus = is_object($impact->status) ? $impact->status->value : ($impact->status ?? ''); @endphp
+                        @if($impactStatus === 'resolved')
                             <x-badge type="success">Resolved</x-badge>
                         @else
                             <x-badge type="warning">Pending Review</x-badge>
@@ -127,9 +121,10 @@
                 <div class="space-y-1">
                     <div class="flex items-center space-x-2">
                         <span class="text-sm font-semibold text-slate-100">{{ $approval->title }}</span>
-                        @if($approval->status === 'approved')
+                        @php $approvalItemStatus = is_object($approval->status) ? $approval->status->value : ($approval->status ?? ''); @endphp
+                        @if($approvalItemStatus === 'approved')
                             <x-badge type="success">Approved</x-badge>
-                        @elseif($approval->status === 'rejected')
+                        @elseif($approvalItemStatus === 'rejected')
                             <x-badge type="danger">Rejected</x-badge>
                         @else
                             <x-badge type="warning">Pending Review</x-badge>
@@ -140,7 +135,7 @@
                     </p>
                 </div>
 
-                @if($approval->status === 'pending' && (auth()->id() === $approval->assigned_to || auth()->user()->hasRole('admin')))
+                @if($approvalItemStatus === 'pending' && (auth()->id() === $approval->assigned_to || auth()->user()->hasRole('admin')))
                     <div class="flex space-x-2" x-data>
                         <x-button variant="primary" x-on:click="$dispatch('open-modal', 'approve-modal-{{ $approval->id }}')">
                             Approve

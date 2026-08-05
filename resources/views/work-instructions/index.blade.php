@@ -40,12 +40,13 @@
                     {{ $wi->revision ?? 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if(($wi->status ?? 'active') === 'active' || ($wi->status ?? '') === 'approved')
+                    @php $wiStatus = is_object($wi->status) ? $wi->status->value : ($wi->status ?? ''); @endphp
+                    @if($wiStatus === 'active' || $wiStatus === 'approved')
                         <x-badge type="success">Active</x-badge>
-                    @elseif(($wi->status ?? '') === 'review_required')
+                    @elseif($wiStatus === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($wi->status ?? 'Draft') }}</x-badge>
+                        <x-badge type="info">{{ is_object($wi->status) ? $wi->status->label() : ucfirst($wi->status ?? 'Draft') }}</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm">

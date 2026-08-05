@@ -45,22 +45,14 @@
                 <td class="px-6 py-4 text-sm text-slate-300">{{ $part->name }}</td>
                 <td class="px-6 py-4 text-sm text-slate-300 font-mono">{{ $part->revision }}</td>
                 <td class="px-6 py-4 text-sm">
-                    @if($part->status === 'active' || $part->status === 'released')
-                        <x-badge type="success">Active</x-badge>
-                    @elseif($part->status === 'pending_approval')
-                        <x-badge type="warning">Pending Approval</x-badge>
-                    @elseif($part->status === 'review_required')
-                        <x-badge type="warning">Review Required</x-badge>
-                    @elseif($part->status === 'obsolete')
-                        <x-badge type="danger">Obsolete</x-badge>
-                    @else
-                        <x-badge type="info">Draft</x-badge>
-                    @endif
+                    <x-badge :type="is_object($part->status) ? $part->status->badgeType() : 'info'">
+                        {{ is_object($part->status) ? $part->status->label() : ucfirst($part->status) }}
+                    </x-badge>
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-400">{{ $part->owner->name ?? 'System' }}</td>
                 <td class="px-6 py-4 text-sm space-x-3">
                     <a href="{{ route('parts.show', $part) }}" class="text-blue-400 hover:underline">View</a>
-                    @if($part->status === 'draft')
+                    @if(($part->status->value ?? $part->status) === 'draft')
                         <a href="{{ route('parts.edit', $part) }}" class="text-slate-400 hover:underline">Edit</a>
                     @else
                         <a href="{{ route('change-requests.create', ['entity_type' => 'Part', 'entity_id' => $part->id]) }}" class="text-amber-400 hover:underline font-semibold" title="Submit Engineering Change Request">Request ECR</a>

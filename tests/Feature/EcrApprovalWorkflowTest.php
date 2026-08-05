@@ -41,14 +41,14 @@ class EcrApprovalWorkflowTest extends TestCase
         ]);
 
         $cr = ChangeRequest::where('title', 'Modify Part Hole Spec')->firstOrFail();
-        $this->assertEquals('pending_approval', $cr->status);
+        $this->assertEquals('pending', $cr->status?->value ?? $cr->status);
 
         // 2. Check linked Approval record
         $approval = Approval::where('approvable_type', 'App\Models\ChangeRequest')
             ->where('approvable_id', $cr->id)
             ->firstOrFail();
 
-        $this->assertEquals('pending', $approval->status);
+        $this->assertEquals('pending', $approval->status?->value ?? $approval->status);
 
         // 3. Approve via ApprovalService endpoint
         $approveResponse = $this->actingAs($admin)->post(route('approvals.approve', $approval), [
@@ -58,7 +58,7 @@ class EcrApprovalWorkflowTest extends TestCase
         $approveResponse->assertRedirect(route('approvals.index'));
 
         $cr->refresh();
-        $this->assertEquals('approved', $cr->status);
+        $this->assertEquals('approved', $cr->status?->value ?? $cr->status);
 
         // 4. Resolve the approved ECR
         $resolveResponse = $this->actingAs($admin)->post(route('change-requests.resolve', $cr), [
@@ -67,6 +67,6 @@ class EcrApprovalWorkflowTest extends TestCase
 
         $resolveResponse->assertRedirect();
         $cr->refresh();
-        $this->assertEquals('resolved', $cr->status);
+        $this->assertEquals('resolved', $cr->status?->value ?? $cr->status);
     }
 }

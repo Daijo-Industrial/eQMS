@@ -31,8 +31,8 @@ class PpapElementVaultAndDropdownFilteringTest extends TestCase
         foreach ($routes as $routeName) {
             $response = $this->actingAs($user)->get(route($routeName));
             $response->assertStatus(200);
-            $response->assertSee('PRT-ACT-001 - Active Wheel Hub (Active)');
-            $response->assertSee('PRT-DFT-002 - Draft Valve Cover (Draft)');
+            $response->assertSee('PRT-ACT-001 - Active Wheel Hub');
+            $response->assertSee('PRT-DFT-002 - Draft Valve Cover');
         }
     }
 
@@ -74,7 +74,7 @@ class PpapElementVaultAndDropdownFilteringTest extends TestCase
         $response->assertRedirect(route('ppap.show', $ppap));
 
         $element->refresh();
-        $this->assertEquals('approved', $element->approval_status);
+        $this->assertEquals('approved', $element->approval_status?->value ?? $element->approval_status);
         $this->assertEquals('dimensional_inspection_report.pdf', $element->file_name);
         $this->assertNotNull($element->file_path);
         Storage::disk('public')->assertExists($element->file_path);

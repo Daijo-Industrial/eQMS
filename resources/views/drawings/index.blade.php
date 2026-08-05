@@ -50,15 +50,9 @@
                     {{ $latestRev ? $latestRev->revision : 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if($drawing->status === 'active' || $drawing->status === 'released')
-                        <x-badge type="success">{{ ucfirst($drawing->status) }}</x-badge>
-                    @elseif($drawing->status === 'pending_approval')
-                        <x-badge type="warning">Pending Approval</x-badge>
-                    @elseif($drawing->status === 'review_required')
-                        <x-badge type="warning">Review Required</x-badge>
-                    @else
-                        <x-badge type="info">{{ ucfirst($drawing->status ?? 'Draft') }}</x-badge>
-                    @endif
+                    <x-badge :type="is_object($drawing->status) ? $drawing->status->badgeType() : 'info'">
+                        {{ is_object($drawing->status) ? $drawing->status->label() : ucfirst($drawing->status ?? 'Draft') }}
+                    </x-badge>
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-400">
                     {{ $drawing->owner?->name ?? 'System' }}

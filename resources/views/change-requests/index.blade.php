@@ -57,11 +57,9 @@
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if(($cr->status ?? 'open') === 'resolved' || ($cr->status ?? '') === 'closed')
-                        <x-badge type="success">{{ ucfirst($cr->status) }}</x-badge>
-                    @else
-                        <x-badge type="warning">{{ ucfirst($cr->status ?? 'Open') }}</x-badge>
-                    @endif
+                    <x-badge :type="is_object($cr->status) ? $cr->status->badgeType() : 'warning'">
+                        {{ is_object($cr->status) ? $cr->status->label() : ucfirst($cr->status ?? 'Open') }}
+                    </x-badge>
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-400">
                     {{ $cr->requester?->name ?? 'System' }}

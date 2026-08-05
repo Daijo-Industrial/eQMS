@@ -12,7 +12,8 @@
             <a href="{{ route('drawings.index') }}">
                 <x-button variant="secondary">Back to List</x-button>
             </a>
-            @if($drawing->status === 'draft' || $drawing->status === 'review_required')
+            @php $drawingStatusVal = $drawing->status instanceof \App\Enums\DocumentStatus ? $drawing->status->value : (string)$drawing->status; @endphp
+            @if($drawingStatusVal === 'draft' || $drawingStatusVal === 'review_required')
                 <form action="{{ route('drawings.request-approval', $drawing) }}" method="POST" class="inline">
                     @csrf
                     <x-button type="submit" variant="primary">
@@ -22,7 +23,7 @@
                         Submit for Approval
                     </x-button>
                 </form>
-            @elseif($drawing->status === 'active' || $drawing->status === 'released')
+            @elseif($drawingStatusVal === 'active' || $drawingStatusVal === 'released')
                 <a href="{{ route('change-requests.create', ['entity_type' => 'Drawing', 'entity_id' => $drawing->id]) }}">
                     <x-button variant="primary">
                         <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -76,15 +77,9 @@
         <x-card class="bg-slate-800/80">
             <div class="text-xs text-slate-400 font-medium">Current Status</div>
             <div class="mt-2">
-                @if($drawing->status === 'active' || $drawing->status === 'released')
-                    <x-badge type="success">{{ ucfirst($drawing->status) }}</x-badge>
-                @elseif($drawing->status === 'pending_approval')
-                    <x-badge type="warning">Pending Approval</x-badge>
-                @elseif($drawing->status === 'review_required')
-                    <x-badge type="warning">Review Required</x-badge>
-                @else
-                    <x-badge type="info">{{ ucfirst($drawing->status) }}</x-badge>
-                @endif
+                <x-badge :type="is_object($drawing->status) ? $drawing->status->badgeType() : 'info'">
+                    {{ is_object($drawing->status) ? $drawing->status->label() : ucfirst($drawing->status) }}
+                </x-badge>
             </div>
             <div class="text-xs text-slate-400 mt-2">{{ $drawing->revisions->count() }} Revision(s) Recorded</div>
         </x-card>

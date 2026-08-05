@@ -30,6 +30,15 @@ class Approval extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'status' => \App\Enums\ApprovalStatus::class,
+    ];
+
+    /**
      * Get the approvable relation.
      */
     public function approvable(): MorphTo

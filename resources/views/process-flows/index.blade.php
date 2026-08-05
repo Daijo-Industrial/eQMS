@@ -40,12 +40,13 @@
                     {{ $flow->revision ?? 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    @if(($flow->status ?? 'active') === 'active' || ($flow->status ?? '') === 'approved')
+                    @php $flowStatus = is_object($flow->status) ? $flow->status->value : ($flow->status ?? ''); @endphp
+                    @if($flowStatus === 'active' || $flowStatus === 'approved')
                         <x-badge type="success">Active</x-badge>
-                    @elseif(($flow->status ?? '') === 'review_required')
+                    @elseif($flowStatus === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
                     @else
-                        <x-badge type="info">{{ ucfirst($flow->status ?? 'Draft') }}</x-badge>
+                        <x-badge type="info">{{ is_object($flow->status) ? $flow->status->label() : ucfirst($flow->status ?? 'Draft') }}</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">

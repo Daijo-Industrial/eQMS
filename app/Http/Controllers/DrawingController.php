@@ -77,7 +77,8 @@ class DrawingController extends Controller
 
     public function edit(Drawing $drawing)
     {
-        if ($drawing->status === 'active' || $drawing->status === 'released') {
+        $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('drawings.show', $drawing)->with('error', 'Released drawings cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
 
@@ -86,7 +87,8 @@ class DrawingController extends Controller
 
     public function update(Request $request, Drawing $drawing)
     {
-        if ($drawing->status === 'active' || $drawing->status === 'released') {
+        $statusVal = $drawing->status?->value ?? (string)$drawing->status;
+        if (in_array($statusVal, ['active', 'released'])) {
             return redirect()->route('drawings.show', $drawing)->with('error', 'Released drawings cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
 
@@ -156,7 +158,7 @@ class DrawingController extends Controller
 
     public function requestApproval(Drawing $drawing)
     {
-        if (!in_array($drawing->status, ['draft', 'review_required'])) {
+        if (!in_array($drawing->status?->value ?? $drawing->status, ['draft', 'review_required'])) {
             return back()->with('error', 'Only draft or review-required drawings can be submitted for approval.');
         }
 
