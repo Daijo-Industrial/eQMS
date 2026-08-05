@@ -8,12 +8,14 @@
         <x-breadcrumbs :links="['Parts' => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
+        @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
         <a href="{{ route('parts.create') }}">
             <x-button variant="primary">
                 <svg class="w-5 h-5 mr-2 -ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                 New Part
             </x-button>
         </a>
+        @endif
     </x-slot:actions>
 </x-page-header>
 

@@ -23,7 +23,7 @@ class ApprovalController extends Controller
 
     public function show(Approval $approval)
     {
-        $approval->load('approvable', 'history');
+        $approval->load(['approvable', 'requestedBy', 'assignedTo', 'histories']);
         return view('approvals.show', compact('approval'));
     }
 

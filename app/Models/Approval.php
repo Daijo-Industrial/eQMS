@@ -60,4 +60,12 @@ class Approval extends Model
     {
         return $this->hasMany(ApprovalHistory::class);
     }
+
+    /**
+     * Alias for histories relation.
+     */
+    public function history(): HasMany
+    {
+        return $this->histories();
+    }
 }

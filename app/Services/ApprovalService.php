@@ -140,9 +140,15 @@ class ApprovalService
 
     public function getPendingForUser(User $user): Collection
     {
+        if ($user->isAdmin()) {
+            return Approval::where('status', 'pending')
+                ->with(['approvable', 'requestedBy', 'assignedTo'])
+                ->get();
+        }
+
         return Approval::where('assigned_to', $user->id)
             ->where('status', 'pending')
-            ->with(['approvable', 'requestedBy'])
+            ->with(['approvable', 'requestedBy', 'assignedTo'])
             ->get();
     }
 

@@ -46,6 +46,7 @@
                 Dashboard
             </x-nav-link>
 
+            @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
             <div class="mt-6 mb-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Engineering</div>
 
             <x-nav-link href="{{ route('parts.index') }}" :active="request()->routeIs('parts.*')">
@@ -68,15 +69,19 @@
                 </svg>
                 Change Requests
             </x-nav-link>
+            @endif
 
+            @if(auth()->user()?->hasAnyRole(['admin', 'quality_engineer', 'engineering', 'production']))
             <div class="mt-6 mb-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Quality</div>
 
+            @if(auth()->user()?->hasAnyRole(['admin', 'quality_engineer', 'engineering']))
             <x-nav-link href="{{ route('dfmea.index') }}" :active="request()->routeIs('dfmea.*')">
                 <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                 </svg>
                 DFMEA
             </x-nav-link>
+            @endif
 
             <x-nav-link href="{{ route('pfmea.index') }}" :active="request()->routeIs('pfmea.*')">
                 <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -105,7 +110,9 @@
                 </svg>
                 Work Instructions
             </x-nav-link>
+            @endif
 
+            @if(auth()->user()?->hasAnyRole(['admin', 'quality_engineer', 'supplier', 'engineering']))
             <div class="mt-6 mb-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">PPAP</div>
 
             <x-nav-link href="{{ route('ppap.index') }}" :active="request()->routeIs('ppap.*')">
@@ -121,7 +128,9 @@
                 </svg>
                 Suppliers
             </x-nav-link>
+            @endif
 
+            @if(auth()->user()?->hasAnyRole(['admin', 'quality_engineer', 'engineering']))
             <div class="mt-6 mb-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Workflow</div>
 
             <x-nav-link href="{{ route('approvals.index') }}" :active="request()->routeIs('approvals.*')">
@@ -131,14 +140,17 @@
                 Approvals
             </x-nav-link>
 
+            @if(auth()->user()?->hasAnyRole(['admin', 'quality_engineer']))
             <x-nav-link href="{{ route('audit.index') }}" :active="request()->routeIs('audit.*')">
                 <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 Audit Log
             </x-nav-link>
+            @endif
+            @endif
 
-            @if(auth()->user() && auth()->user()->isAdmin())
+            @if(auth()->user()?->isAdmin())
             <div class="mt-6 mb-3 px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Admin</div>
 
             <x-nav-link href="{{ route('admin.users.index') }}" :active="request()->routeIs('admin.*')">

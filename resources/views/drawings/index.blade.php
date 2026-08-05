@@ -8,6 +8,7 @@
         <x-breadcrumbs :links="['Drawings' => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
+        @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
         <a href="{{ route('drawings.create') }}">
             <x-button variant="primary">
                 <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -16,6 +17,7 @@
                 New Drawing
             </x-button>
         </a>
+        @endif
     </x-slot:actions>
 </x-page-header>
 
