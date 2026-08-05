@@ -275,69 +275,97 @@
                         <td colspan="4" class="px-6 py-8 text-center text-slate-400">
                             <div class="space-y-3">
                                 <p class="text-sm">No quality documentation has been created for this part yet.</p>
-                                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                                    <a href="{{ route('drawings.create', ['part_id' => $part->id]) }}">
-                                        <x-button variant="secondary" class="text-xs">+ Add Drawing</x-button>
-                                    </a>
-                                    <a href="{{ route('dfmea.create', ['part_id' => $part->id]) }}">
-                                        <x-button variant="secondary" class="text-xs">+ Add DFMEA</x-button>
-                                    </a>
-                                    <a href="{{ route('pfmea.create', ['part_id' => $part->id]) }}">
-                                        <x-button variant="secondary" class="text-xs">+ Add PFMEA</x-button>
-                                    </a>
-                                    <a href="{{ route('control-plans.create', ['part_id' => $part->id]) }}">
-                                        <x-button variant="secondary" class="text-xs">+ Add Control Plan</x-button>
-                                    </a>
-                                </div>
+                                @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                                        <a href="{{ route('drawings.create', ['part_id' => $part->id]) }}">
+                                            <x-button variant="secondary" class="text-xs">+ Add Drawing</x-button>
+                                        </a>
+                                        <a href="{{ route('dfmea.create', ['part_id' => $part->id]) }}">
+                                            <x-button variant="secondary" class="text-xs">+ Add DFMEA</x-button>
+                                        </a>
+                                        <a href="{{ route('pfmea.create', ['part_id' => $part->id]) }}">
+                                            <x-button variant="secondary" class="text-xs">+ Add PFMEA</x-button>
+                                        </a>
+                                        <a href="{{ route('control-plans.create', ['part_id' => $part->id]) }}">
+                                            <x-button variant="secondary" class="text-xs">+ Add Control Plan</x-button>
+                                        </a>
+                                    </div>
+                                @else
+                                    <p class="text-xs text-rose-400 font-semibold pt-1">Part is currently in {{ ucfirst(str_replace('_', ' ', $statusVal)) }} status. Click "Re-Open as Draft" to unlock document creation.</p>
+                                @endif
                             </div>
                         </td>
                     </tr>
                     <tr x-show="docSubTab === 'drawings' && {{ $part->drawings->count() }} === 0">
                         <td colspan="4" class="px-6 py-6 text-center text-slate-400">
                             <p class="text-xs mb-3">No Engineering Drawings created for this part yet.</p>
-                            <a href="{{ route('drawings.create', ['part_id' => $part->id]) }}">
-                                <x-button variant="secondary" class="text-xs">+ Add Drawing for Part</x-button>
-                            </a>
+                            @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                <a href="{{ route('drawings.create', ['part_id' => $part->id]) }}">
+                                    <x-button variant="secondary" class="text-xs">+ Add Drawing for Part</x-button>
+                                </a>
+                            @else
+                                <span class="text-xs text-rose-400 italic">Locked (Part {{ ucfirst(str_replace('_', ' ', $statusVal)) }})</span>
+                            @endif
                         </td>
                     </tr>
                     <tr x-show="docSubTab === 'dfmea' && {{ $part->dfmeas->count() }} === 0">
                         <td colspan="4" class="px-6 py-6 text-center text-slate-400">
                             <p class="text-xs mb-3">No Design FMEAs created for this part yet.</p>
-                            <a href="{{ route('dfmea.create', ['part_id' => $part->id]) }}">
-                                <x-button variant="secondary" class="text-xs">+ Add DFMEA for Part</x-button>
-                            </a>
+                            @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                <a href="{{ route('dfmea.create', ['part_id' => $part->id]) }}">
+                                    <x-button variant="secondary" class="text-xs">+ Add DFMEA for Part</x-button>
+                                </a>
+                            @else
+                                <span class="text-xs text-rose-400 italic">Locked (Part {{ ucfirst(str_replace('_', ' ', $statusVal)) }})</span>
+                            @endif
                         </td>
                     </tr>
                     <tr x-show="docSubTab === 'pfmea' && {{ $part->pfmeas->count() }} === 0">
                         <td colspan="4" class="px-6 py-6 text-center text-slate-400">
                             <p class="text-xs mb-3">No Process FMEAs created for this part yet.</p>
-                            <a href="{{ route('pfmea.create', ['part_id' => $part->id]) }}">
-                                <x-button variant="secondary" class="text-xs">+ Add PFMEA for Part</x-button>
-                            </a>
+                            @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                <a href="{{ route('pfmea.create', ['part_id' => $part->id]) }}">
+                                    <x-button variant="secondary" class="text-xs">+ Add PFMEA for Part</x-button>
+                                </a>
+                            @else
+                                <span class="text-xs text-rose-400 italic">Locked (Part {{ ucfirst(str_replace('_', ' ', $statusVal)) }})</span>
+                            @endif
                         </td>
                     </tr>
                     <tr x-show="docSubTab === 'control_plans' && {{ $part->controlPlans->count() }} === 0">
                         <td colspan="4" class="px-6 py-6 text-center text-slate-400">
                             <p class="text-xs mb-3">No Control Plans created for this part yet.</p>
-                            <a href="{{ route('control-plans.create', ['part_id' => $part->id]) }}">
-                                <x-button variant="secondary" class="text-xs">+ Add Control Plan for Part</x-button>
-                            </a>
+                            @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                <a href="{{ route('control-plans.create', ['part_id' => $part->id]) }}">
+                                    <x-button variant="secondary" class="text-xs">+ Add Control Plan for Part</x-button>
+                                </a>
+                            @else
+                                <span class="text-xs text-rose-400 italic">Locked (Part {{ ucfirst(str_replace('_', ' ', $statusVal)) }})</span>
+                            @endif
                         </td>
                     </tr>
                     <tr x-show="docSubTab === 'work_instructions' && {{ $part->workInstructions->count() }} === 0">
                         <td colspan="4" class="px-6 py-6 text-center text-slate-400">
                             <p class="text-xs mb-3">No Work Instructions created for this part yet.</p>
-                            <a href="{{ route('work-instructions.create', ['part_id' => $part->id]) }}">
-                                <x-button variant="secondary" class="text-xs">+ Add Instruction for Part</x-button>
-                            </a>
+                            @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                <a href="{{ route('work-instructions.create', ['part_id' => $part->id]) }}">
+                                    <x-button variant="secondary" class="text-xs">+ Add Instruction for Part</x-button>
+                                </a>
+                            @else
+                                <span class="text-xs text-rose-400 italic">Locked (Part {{ ucfirst(str_replace('_', ' ', $statusVal)) }})</span>
+                            @endif
                         </td>
                     </tr>
                     <tr x-show="docSubTab === 'ppap' && {{ $part->ppapPackages->count() }} === 0">
                         <td colspan="4" class="px-6 py-6 text-center text-slate-400">
                             <p class="text-xs mb-3">No PPAP Package created for this part yet.</p>
-                            <a href="{{ route('ppap.create', ['part_id' => $part->id]) }}">
-                                <x-button variant="secondary" class="text-xs">+ Add PPAP Package for Part</x-button>
-                            </a>
+                            @if($statusVal !== 'rejected' && $statusVal !== 'pending_approval')
+                                <a href="{{ route('ppap.create', ['part_id' => $part->id]) }}">
+                                    <x-button variant="secondary" class="text-xs">+ Add PPAP Package for Part</x-button>
+                                </a>
+                            @else
+                                <span class="text-xs text-rose-400 italic">Locked (Part {{ ucfirst(str_replace('_', ' ', $statusVal)) }})</span>
+                            @endif
                         </td>
                     </tr>
                 </x-data-table>

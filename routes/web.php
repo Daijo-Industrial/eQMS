@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('drawings/revisions/{revision}/download', [DrawingController::class, 'downloadRevision'])->name('drawings.revisions.download');
         Route::get('drawings/revisions/{revision}/preview', [DrawingController::class, 'previewRevision'])->name('drawings.revisions.preview');
         Route::post('drawings/{drawing}/characteristics', [App\Http\Controllers\DrawingCharacteristicController::class, 'store'])->name('drawings.characteristics.store');
+        Route::put('drawings/{drawing}/characteristics/{characteristic}', [App\Http\Controllers\DrawingCharacteristicController::class, 'update'])->name('drawings.characteristics.update');
         Route::delete('drawings/{drawing}/characteristics/{characteristic}', [App\Http\Controllers\DrawingCharacteristicController::class, 'destroy'])->name('drawings.characteristics.destroy');
         
         Route::resource('dfmea', DfmeaController::class);

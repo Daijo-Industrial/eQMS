@@ -98,11 +98,6 @@
                         <span class="font-mono text-[11px] {{ $gate['complete'] ? 'text-emerald-400 font-semibold' : 'text-slate-500' }}">
                             {{ $gate['detail'] }}
                         </span>
-                        @if(! $gate['complete'])
-                            <a href="{{ $gate['create_route'] }}" class="text-[11px] font-semibold text-blue-400 hover:text-blue-300 hover:underline transition-colors">
-                                + Add
-                            </a>
-                        @endif
                     </div>
                 </li>
             @endforeach

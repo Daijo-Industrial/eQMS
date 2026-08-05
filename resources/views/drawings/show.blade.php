@@ -247,15 +247,19 @@
                     <td class="px-6 py-4 text-sm text-slate-300">
                         {{ $char->measurement_method ?? 'Visual / Caliper' }}
                     </td>
-                    <td class="px-6 py-4 text-sm">
-                        @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
+                    <td class="px-6 py-4 text-sm space-x-2">
+                        @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']) && $drawingStatusVal !== 'rejected' && $drawingStatusVal !== 'pending_approval')
+                            <button type="button" class="text-blue-400 hover:text-blue-300 text-xs font-semibold mr-2" x-data x-on:click="$dispatch('open-modal', 'edit-char-{{ $char->id }}')">
+                                Edit
+                            </button>
+
                             <form action="{{ route('drawings.characteristics.destroy', [$drawing, $char]) }}" method="POST" class="inline" onsubmit="return confirm('Remove characteristic?')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">Delete</button>
                             </form>
                         @else
-                            <span class="text-slate-500 text-xs">Read Only</span>
+                            <span class="text-slate-500 text-xs italic">Read Only</span>
                         @endif
                     </td>
                 </tr>
@@ -428,4 +432,57 @@
         </div>
     </form>
 </x-modal>
+
+@foreach($characteristics as $char)
+    <x-modal name="edit-char-{{ $char->id }}" focusable>
+        <form action="{{ route('drawings.characteristics.update', [$drawing, $char]) }}" method="POST" class="p-6 space-y-4">
+            @csrf
+            @method('PUT')
+            <div class="flex items-center justify-between pb-3 border-b border-slate-700">
+                <h3 class="text-lg font-semibold text-slate-100">Edit Characteristic</h3>
+                <button type="button" class="text-slate-400 hover:text-slate-200" x-on:click="$dispatch('close-modal', 'edit-char-{{ $char->id }}')">&times;</button>
+            </div>
+
+            <div>
+                <label for="name_{{ $char->id }}" class="block text-sm font-medium text-slate-300 mb-1">Characteristic Name *</label>
+                <x-input id="name_{{ $char->id }}" name="name" value="{{ old('name', $char->name) }}" required class="w-full" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="type_{{ $char->id }}" class="block text-sm font-medium text-slate-300 mb-1">Classification *</label>
+                    <select id="type_{{ $char->id }}" name="type" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 focus:ring-2 focus:ring-blue-500">
+                        <option value="standard" {{ old('type', $char->type) === 'standard' ? 'selected' : '' }}>Standard Feature</option>
+                        <option value="key" {{ old('type', $char->type) === 'key' ? 'selected' : '' }}>Key / Critical (KPC)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="specification_{{ $char->id }}" class="block text-sm font-medium text-slate-300 mb-1">Nominal Specification</label>
+                    <x-input id="specification_{{ $char->id }}" name="specification" value="{{ old('specification', $char->specification) }}" class="w-full" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="tolerance_{{ $char->id }}" class="block text-sm font-medium text-slate-300 mb-1">Tolerance</label>
+                    <x-input id="tolerance_{{ $char->id }}" name="tolerance" value="{{ old('tolerance', $char->tolerance) }}" class="w-full" />
+                </div>
+                <div>
+                    <label for="measurement_method_{{ $char->id }}" class="block text-sm font-medium text-slate-300 mb-1">Measurement Method</label>
+                    <x-input id="measurement_method_{{ $char->id }}" name="measurement_method" value="{{ old('measurement_method', $char->measurement_method) }}" class="w-full" />
+                </div>
+            </div>
+
+            <div>
+                <label for="notes_{{ $char->id }}" class="block text-sm font-medium text-slate-300 mb-1">Notes / Instructions</label>
+                <textarea id="notes_{{ $char->id }}" name="notes" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 focus:ring-2 focus:ring-blue-500">{{ old('notes', $char->notes) }}</textarea>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-4 border-t border-slate-700">
+                <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'edit-char-{{ $char->id }}')">Cancel</x-button>
+                <x-button type="submit" variant="primary">Update Characteristic</x-button>
+            </div>
+        </form>
+    </x-modal>
+@endforeach
 @endsection

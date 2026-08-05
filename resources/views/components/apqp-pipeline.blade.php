@@ -1,15 +1,18 @@
 @props(['part' => null, 'currentStage' => 'part'])
 
 @php
+    $partStatusVal = $part?->status instanceof \App\Enums\PartStatus ? $part->status->value : (string)$part?->status;
+    $isPartLocked = in_array($partStatusVal, ['rejected', 'pending_approval']);
+
     $createRoutes = [
         'part' => null,
-        'drawing' => $part ? route('drawings.create', ['part_id' => $part->id]) : null,
-        'dfmea' => $part ? route('dfmea.create', ['part_id' => $part->id]) : null,
-        'pfmea' => $part ? route('pfmea.create', ['part_id' => $part->id]) : null,
-        'process_flow' => $part ? route('process-flows.create', ['part_id' => $part->id]) : null,
-        'control_plan' => $part ? route('control-plans.create', ['part_id' => $part->id]) : null,
-        'work_instruction' => $part ? route('work-instructions.create', ['part_id' => $part->id]) : null,
-        'ppap' => $part ? route('ppap.create', ['part_id' => $part->id]) : null,
+        'drawing' => ($part && !$isPartLocked) ? route('drawings.create', ['part_id' => $part->id]) : null,
+        'dfmea' => ($part && !$isPartLocked) ? route('dfmea.create', ['part_id' => $part->id]) : null,
+        'pfmea' => ($part && !$isPartLocked) ? route('pfmea.create', ['part_id' => $part->id]) : null,
+        'process_flow' => ($part && !$isPartLocked) ? route('process-flows.create', ['part_id' => $part->id]) : null,
+        'control_plan' => ($part && !$isPartLocked) ? route('control-plans.create', ['part_id' => $part->id]) : null,
+        'work_instruction' => ($part && !$isPartLocked) ? route('work-instructions.create', ['part_id' => $part->id]) : null,
+        'ppap' => ($part && !$isPartLocked) ? route('ppap.create', ['part_id' => $part->id]) : null,
     ];
 
     $stages = [
