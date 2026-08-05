@@ -9,7 +9,7 @@
     </x-slot:breadcrumbs>
     <x-slot:actions>
         <div class="flex space-x-2">
-            @if($workInstruction->is_locked)
+            @if($workInstruction->locked)
                 <form action="{{ route('work-instructions.unlock', $workInstruction) }}" method="POST">
                     @csrf
                     <x-button variant="secondary" type="submit">Unlock</x-button>
@@ -41,7 +41,7 @@
             <div>
                 <dt class="text-sm font-medium text-slate-400">Status</dt>
                 <dd class="mt-1 text-sm">
-                    @if($workInstruction->is_locked)
+                    @if($workInstruction->locked)
                         <x-badge type="danger">Locked</x-badge>
                     @else
                         <x-badge type="success">Active</x-badge>

@@ -48,7 +48,7 @@ class PpapPackageElementTrackingTest extends TestCase
             'file' => $file
         ]);
 
-        $updateResponse->assertRedirect(route('ppap.elements', $ppap));
+        $updateResponse->assertRedirect(route('ppap.show', $ppap));
 
         $element->refresh();
         $this->assertEquals('approved', $element->approval_status);

@@ -18,7 +18,7 @@
                 <option value="">Select Part</option>
                 @foreach($parts as $part)
                     <option value="{{ $part->id }}" {{ old('part_id') == $part->id ? 'selected' : '' }}>
-                        {{ $part->part_number }} - {{ $part->name }}
+                        {{ $part->part_number }} - {{ $part->name }} ({{ ucfirst($part->status) }})
                     </option>
                 @endforeach
             </x-select>

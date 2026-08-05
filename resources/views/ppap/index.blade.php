@@ -20,7 +20,7 @@
             <tr class="hover:bg-slate-700/30 transition-colors">
                 <td class="px-6 py-4 text-sm font-semibold text-slate-100">
                     <a href="{{ route('ppap.show', $package) }}" class="text-blue-400 hover:underline block">
-                        {{ $package->name ?? 'PKG-' . $package->id }}
+                        PPAP Package #{{ $package->id }} (Level {{ $package->level }})
                     </a>
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-300">

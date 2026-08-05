@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\WorkInstruction;
 use App\Models\Part;
+use App\Models\ControlPlan;
 use App\Http\Requests\StoreWorkInstructionRequest;
 use Illuminate\Http\Request;
 use App\Services\AuditService;
@@ -25,8 +26,9 @@ class WorkInstructionController extends Controller
 
     public function create()
     {
-        $parts = Part::all();
-        return view('work-instructions.create', compact('parts'));
+        $parts = Part::with('controlPlans')->get();
+        $controlPlans = ControlPlan::all();
+        return view('work-instructions.create', compact('parts', 'controlPlans'));
     }
 
     public function store(StoreWorkInstructionRequest $request)

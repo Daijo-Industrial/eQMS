@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\PpapPackage;
 use App\Models\PpapElement;
 use App\Models\Part;
+use App\Models\Supplier;
 use App\Http\Requests\StorePpapPackageRequest;
 use App\Http\Requests\StorePpapElementRequest;
 use Illuminate\Http\Request;
@@ -31,7 +32,8 @@ class PpapPackageController extends Controller
     public function create()
     {
         $parts = Part::all();
-        return view('ppap.create', compact('parts'));
+        $suppliers = Supplier::all();
+        return view('ppap.create', compact('parts', 'suppliers'));
     }
 
     public function store(StorePpapPackageRequest $request)
@@ -107,8 +109,10 @@ class PpapPackageController extends Controller
     public function updateElement(StorePpapElementRequest $request, PpapPackage $ppap, PpapElement $element)
     {
         if ($request->hasFile('file')) {
-            $path = $request->file('file')->store('ppap_elements');
+            $file = $request->file('file');
+            $path = $file->store('ppap_elements', 'public');
             $element->file_path = $path;
+            $element->file_name = $file->getClientOriginalName();
         }
 
         $element->update([
@@ -116,9 +120,9 @@ class PpapPackageController extends Controller
             'comments' => $request->comments
         ]);
 
-        $this->auditService->log('updated', 'PpapElement', $element->id, null, 'PPAP Element updated');
+        $this->auditService->log('updated', 'PpapElement', $element->id, null, 'PPAP Element updated: ' . $element->element_name);
 
-        return redirect()->route('ppap.elements', $ppap)->with('success', 'Element updated.');
+        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Element updated successfully.');
     }
 
     public function submitPackage(PpapPackage $ppap)

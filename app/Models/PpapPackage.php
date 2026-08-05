@@ -34,6 +34,17 @@ class PpapPackage extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'submission_date' => 'datetime',
+        'due_date' => 'datetime',
+        'effective_date' => 'datetime',
+    ];
+
+    /**
      * Get the part relation.
      */
     public function part(): BelongsTo
