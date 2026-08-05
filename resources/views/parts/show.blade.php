@@ -82,131 +82,189 @@
     
     <div class="lg:col-span-3 space-y-6">
         <x-card header="Linked Quality Documentation">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
-                    <p class="text-xs text-slate-400 uppercase font-semibold">Drawings</p>
-                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->drawings->count() }}</p>
+            <div x-data="{ activeTab: 'all' }" class="space-y-6">
+                <!-- Interactive Stat Tab Grid -->
+                @php
+                    $totalDocsCount = $part->drawings->count() + $part->dfmeas->count() + $part->pfmeas->count() + $part->processFlows->count() + $part->controlPlans->count() + $part->workInstructions->count() + $part->ppapPackages->count();
+                @endphp
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-4">
+                    <button type="button" @click="activeTab = 'all'" :class="activeTab === 'all' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">All Docs</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $totalDocsCount }}</p>
+                    </button>
+                    <button type="button" @click="activeTab = 'drawings'" :class="activeTab === 'drawings' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">Drawings</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $part->drawings->count() }}</p>
+                    </button>
+                    <button type="button" @click="activeTab = 'dfmea'" :class="activeTab === 'dfmea' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">DFMEAs</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $part->dfmeas->count() }}</p>
+                    </button>
+                    <button type="button" @click="activeTab = 'pfmea'" :class="activeTab === 'pfmea' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">PFMEAs</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $part->pfmeas->count() }}</p>
+                    </button>
+                    <button type="button" @click="activeTab = 'control_plans'" :class="activeTab === 'control_plans' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">Control Plans</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $part->controlPlans->count() }}</p>
+                    </button>
+                    <button type="button" @click="activeTab = 'work_instructions'" :class="activeTab === 'work_instructions' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">Instructions</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $part->workInstructions->count() }}</p>
+                    </button>
+                    <button type="button" @click="activeTab = 'ppap'" :class="activeTab === 'ppap' ? 'bg-blue-600/20 border-blue-500 text-blue-400' : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:bg-slate-700/50'" class="p-3 rounded-lg border text-left transition-all focus:outline-none">
+                        <p class="text-xs uppercase font-semibold">PPAP</p>
+                        <p class="text-xl font-bold text-slate-100 mt-1">{{ $part->ppapPackages->count() }}</p>
+                    </button>
                 </div>
-                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
-                    <p class="text-xs text-slate-400 uppercase font-semibold">DFMEAs</p>
-                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->dfmeas->count() }}</p>
+
+                <!-- Tabbed APQP Quality Document Matrix Table -->
+                <div class="border-t border-slate-700/50 pt-4">
+                    <x-data-table :headers="['Pillar Type', 'Document Title / Number', 'Revision / Status', 'Action']">
+                        @php $hasDocs = false; @endphp
+
+                        @foreach($part->drawings as $drw)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'drawings'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-blue-400">Drawing</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $drw->drawing_number }} - {{ $drw->title }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    @if(in_array($drw->status, ['active', 'released']))
+                                        <x-badge type="success">{{ ucfirst($drw->status) }}</x-badge>
+                                    @elseif($drw->status === 'review_required')
+                                        <x-badge type="warning">Review Required</x-badge>
+                                    @else
+                                        <x-badge type="info">{{ ucfirst($drw->status) }}</x-badge>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('drawings.show', $drw) }}" class="text-blue-400 hover:underline text-xs font-medium">View Drawing &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach($part->dfmeas as $dfmea)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'dfmea'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-purple-400">DFMEA</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $dfmea->title }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    @if($dfmea->status === 'active' || $dfmea->status === 'released')
+                                        <x-badge type="success">Active</x-badge>
+                                    @elseif($dfmea->status === 'review_required')
+                                        <x-badge type="warning">Review Required</x-badge>
+                                    @else
+                                        <x-badge type="info">{{ ucfirst($dfmea->status) }}</x-badge>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('dfmea.show', $dfmea) }}" class="text-blue-400 hover:underline text-xs font-medium">View DFMEA &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach($part->pfmeas as $pfmea)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'pfmea'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-amber-400">PFMEA</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $pfmea->title }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    @if($pfmea->status === 'active' || $pfmea->status === 'released')
+                                        <x-badge type="success">Active</x-badge>
+                                    @elseif($pfmea->status === 'review_required')
+                                        <x-badge type="warning">Review Required</x-badge>
+                                    @else
+                                        <x-badge type="info">{{ ucfirst($pfmea->status) }}</x-badge>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-400 hover:underline text-xs font-medium">View PFMEA &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach($part->processFlows as $flow)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'process_flows'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-cyan-400">Process Flow</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $flow->title }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-xs text-slate-300 mr-2">Rev {{ $flow->revision }}</span>
+                                    <x-badge type="success">{{ ucfirst($flow->status) }}</x-badge>
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('process-flows.show', $flow) }}" class="text-blue-400 hover:underline text-xs font-medium">View Process Flow &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach($part->controlPlans as $cp)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'control_plans'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-emerald-400">Control Plan</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $cp->title }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-xs text-slate-300 mr-2">Rev {{ $cp->revision }}</span>
+                                    @if($cp->status === 'outdated')
+                                        <x-badge type="warning">Outdated</x-badge>
+                                    @else
+                                        <x-badge type="success">{{ ucfirst($cp->status) }}</x-badge>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('control-plans.show', $cp) }}" class="text-blue-400 hover:underline text-xs font-medium">View Control Plan &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach($part->workInstructions as $wi)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'work_instructions'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-rose-400">Work Instruction</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">{{ $wi->title }}</td>
+                                <td class="px-6 py-4 text-sm">
+                                    <span class="font-mono text-xs text-slate-300 mr-2">Rev {{ $wi->revision }}</span>
+                                    @if($wi->locked)
+                                        <x-badge type="danger">Locked (Shopfloor)</x-badge>
+                                    @else
+                                        <x-badge type="success">{{ ucfirst($wi->status) }}</x-badge>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('work-instructions.show', $wi) }}" class="text-blue-400 hover:underline text-xs font-medium">View Instruction &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @foreach($part->ppapPackages as $ppap)
+                            @php $hasDocs = true; @endphp
+                            <tr x-show="activeTab === 'all' || activeTab === 'ppap'" class="hover:bg-slate-700/30 transition-colors">
+                                <td class="px-6 py-4 text-xs font-semibold uppercase text-indigo-400">PPAP Package</td>
+                                <td class="px-6 py-4 text-sm font-medium text-slate-100">Level {{ $ppap->level }} Submission</td>
+                                <td class="px-6 py-4 text-sm">
+                                    @if($ppap->status === 'approved')
+                                        <x-badge type="success">Approved</x-badge>
+                                    @elseif($ppap->status === 'review_required')
+                                        <x-badge type="warning">Review Required</x-badge>
+                                    @else
+                                        <x-badge type="info">{{ ucfirst($ppap->status) }}</x-badge>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm">
+                                    <a href="{{ route('ppap.show', $ppap) }}" class="text-blue-400 hover:underline text-xs font-medium">View PPAP &rarr;</a>
+                                </td>
+                            </tr>
+                        @endforeach
+
+                        @if(!$hasDocs)
+                            <tr>
+                                <td colspan="4" class="px-6 py-8 text-center text-slate-400">
+                                    No quality documentation has been created for this part yet.
+                                </td>
+                            </tr>
+                        @endif
+                    </x-data-table>
                 </div>
-                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
-                    <p class="text-xs text-slate-400 uppercase font-semibold">PFMEAs</p>
-                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->pfmeas->count() }}</p>
-                </div>
-                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
-                    <p class="text-xs text-slate-400 uppercase font-semibold">Control Plans</p>
-                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->controlPlans->count() }}</p>
-                </div>
-                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
-                    <p class="text-xs text-slate-400 uppercase font-semibold">Work Instructions</p>
-                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->workInstructions->count() }}</p>
-                </div>
-                <div class="p-4 bg-slate-800/80 rounded-lg border border-slate-700">
-                    <p class="text-xs text-slate-400 uppercase font-semibold">PPAP Packages</p>
-                    <p class="text-2xl font-bold text-slate-100 mt-1">{{ $part->ppapPackages->count() }}</p>
-                </div>
-            </div>
-
-            <div class="space-y-4 border-t border-slate-700/50 pt-4">
-                @if($part->drawings->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Drawings</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->drawings as $drw)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">{{ $drw->drawing_number }} - {{ $drw->title }}</span>
-                                    <a href="{{ route('drawings.show', $drw) }}" class="text-blue-400 hover:underline text-xs">View Drawing</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if($part->dfmeas->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">DFMEAs</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->dfmeas as $dfmea)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">{{ $dfmea->title }}</span>
-                                    <a href="{{ route('dfmea.show', $dfmea) }}" class="text-blue-400 hover:underline text-xs">View DFMEA</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if($part->pfmeas->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PFMEAs</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->pfmeas as $pfmea)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">{{ $pfmea->title }}</span>
-                                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-400 hover:underline text-xs">View PFMEA</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if($part->processFlows->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Process Flows</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->processFlows as $flow)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">{{ $flow->title }} (Rev {{ $flow->revision }})</span>
-                                    <a href="{{ route('process-flows.show', $flow) }}" class="text-blue-400 hover:underline text-xs">View Process Flow</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if($part->controlPlans->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Control Plans</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->controlPlans as $cp)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">{{ $cp->title }} (Rev {{ $cp->revision }})</span>
-                                    <a href="{{ route('control-plans.show', $cp) }}" class="text-blue-400 hover:underline text-xs">View Control Plan</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if($part->workInstructions->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Work Instructions</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->workInstructions as $wi)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">{{ $wi->title }} (Rev {{ $wi->revision }})</span>
-                                    <a href="{{ route('work-instructions.show', $wi) }}" class="text-blue-400 hover:underline text-xs">View Instruction</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if($part->ppapPackages->isNotEmpty())
-                    <div>
-                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PPAP Packages</h4>
-                        <ul class="divide-y divide-slate-700/50">
-                            @foreach($part->ppapPackages as $ppap)
-                                <li class="py-2 flex justify-between items-center text-sm">
-                                    <span class="font-medium text-slate-200">Level {{ $ppap->level }} Submission - {{ ucfirst($ppap->status) }}</span>
-                                    <a href="{{ route('ppap.show', $ppap) }}" class="text-blue-400 hover:underline text-xs">View PPAP Package</a>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
             </div>
         </x-card>
 
