@@ -33,10 +33,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Parts
     Route::resource('parts', PartController::class);
+    Route::post('parts/{part}/request-approval', [PartController::class, 'requestApproval'])->name('parts.request-approval');
     
     // Engineering Routes (Drawings, DFMEA, Change Requests)
     Route::middleware('role:admin,engineering,quality_engineer')->group(function () {
         Route::resource('drawings', DrawingController::class);
+        Route::post('drawings/{drawing}/request-approval', [DrawingController::class, 'requestApproval'])->name('drawings.request-approval');
         Route::get('drawings/{drawing}/revisions/create', [DrawingController::class, 'addRevision'])->name('drawings.revisions.create');
         Route::post('drawings/{drawing}/revisions', [DrawingController::class, 'storeRevision'])->name('drawings.revisions.store');
         Route::get('drawings/revisions/{revision}/download', [DrawingController::class, 'downloadRevision'])->name('drawings.revisions.download');

@@ -50,6 +50,8 @@
                 <td class="px-6 py-4 text-sm">
                     @if($drawing->status === 'active' || $drawing->status === 'released')
                         <x-badge type="success">{{ ucfirst($drawing->status) }}</x-badge>
+                    @elseif($drawing->status === 'pending_approval')
+                        <x-badge type="warning">Pending Approval</x-badge>
                     @elseif($drawing->status === 'review_required')
                         <x-badge type="warning">Review Required</x-badge>
                     @else

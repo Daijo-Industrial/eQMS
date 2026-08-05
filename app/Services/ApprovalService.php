@@ -59,6 +59,8 @@ class ApprovalService
 
         if ($approval->approvable instanceof \App\Models\ChangeRequest) {
             $approval->approvable->update(['status' => 'approved']);
+        } elseif ($approval->approvable instanceof \App\Models\Drawing || $approval->approvable instanceof \App\Models\Part) {
+            $approval->approvable->update(['status' => 'active']);
         }
 
         ApprovalHistory::create([
@@ -100,6 +102,8 @@ class ApprovalService
 
         if ($approval->approvable instanceof \App\Models\ChangeRequest) {
             $approval->approvable->update(['status' => 'rejected']);
+        } elseif ($approval->approvable instanceof \App\Models\Drawing || $approval->approvable instanceof \App\Models\Part) {
+            $approval->approvable->update(['status' => 'draft']);
         }
 
         ApprovalHistory::create([

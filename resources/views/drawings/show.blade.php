@@ -12,7 +12,17 @@
             <a href="{{ route('drawings.index') }}">
                 <x-button variant="secondary">Back to List</x-button>
             </a>
-            @if($drawing->status === 'active' || $drawing->status === 'released')
+            @if($drawing->status === 'draft' || $drawing->status === 'review_required')
+                <form action="{{ route('drawings.request-approval', $drawing) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button type="submit" variant="primary">
+                        <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                        </svg>
+                        Submit for Approval
+                    </x-button>
+                </form>
+            @elseif($drawing->status === 'active' || $drawing->status === 'released')
                 <a href="{{ route('change-requests.create', ['entity_type' => 'Drawing', 'entity_id' => $drawing->id]) }}">
                     <x-button variant="primary">
                         <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -68,6 +78,8 @@
             <div class="mt-2">
                 @if($drawing->status === 'active' || $drawing->status === 'released')
                     <x-badge type="success">{{ ucfirst($drawing->status) }}</x-badge>
+                @elseif($drawing->status === 'pending_approval')
+                    <x-badge type="warning">Pending Approval</x-badge>
                 @elseif($drawing->status === 'review_required')
                     <x-badge type="warning">Review Required</x-badge>
                 @else

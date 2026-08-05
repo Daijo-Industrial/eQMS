@@ -8,10 +8,19 @@
         <x-breadcrumbs :links="['Parts' => route('parts.index'), $part->part_number => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        @if($part->status === 'draft')
+        @if($part->status === 'draft' || $part->status === 'review_required')
             <a href="{{ route('parts.edit', $part) }}">
                 <x-button variant="secondary">Edit Part</x-button>
             </a>
+            <form action="{{ route('parts.request-approval', $part) }}" method="POST" class="inline">
+                @csrf
+                <x-button type="submit" variant="primary">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                    </svg>
+                    Submit for Approval
+                </x-button>
+            </form>
         @else
             <a href="{{ route('change-requests.create', ['entity_type' => 'Part', 'entity_id' => $part->id]) }}">
                 <x-button variant="primary">
@@ -40,12 +49,16 @@
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Status</dt>
                     <dd class="mt-1">
-                        @if($part->status === 'active')
+                        @if($part->status === 'active' || $part->status === 'released')
                             <x-badge type="success">Active</x-badge>
+                        @elseif($part->status === 'pending_approval')
+                            <x-badge type="warning">Pending Approval</x-badge>
+                        @elseif($part->status === 'review_required')
+                            <x-badge type="warning">Review Required</x-badge>
                         @elseif($part->status === 'obsolete')
                             <x-badge type="danger">Obsolete</x-badge>
                         @else
-                            <x-badge type="warning">Draft</x-badge>
+                            <x-badge type="info">Draft</x-badge>
                         @endif
                     </dd>
                 </div>

@@ -8,13 +8,17 @@ use App\Http\Requests\UpdatePartRequest;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
 
+use App\Services\ApprovalService;
+
 class PartController extends Controller
 {
     protected AuditService $auditService;
+    protected ApprovalService $approvalService;
 
-    public function __construct(AuditService $auditService)
+    public function __construct(AuditService $auditService, ApprovalService $approvalService)
     {
         $this->auditService = $auditService;
+        $this->approvalService = $approvalService;
     }
 
     public function index(Request $request)
@@ -80,5 +84,23 @@ class PartController extends Controller
         $this->auditService->log('deleted', 'Part', $part->id, null, 'Part deleted');
 
         return redirect()->route('parts.index')->with('success', 'Part deleted successfully.');
+    }
+
+    public function requestApproval(Part $part)
+    {
+        if (!in_array($part->status, ['draft', 'review_required'])) {
+            return back()->with('error', 'Only draft or review-required parts can be submitted for approval.');
+        }
+
+        $part->update(['status' => 'pending_approval']);
+
+        $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
+            ->where('id', '!=', auth()->id())
+            ->first() ?? \App\Models\User::first();
+
+        $this->approvalService->requestApproval($part, $approver, "Initial Release Approval: {$part->part_number}");
+        $this->auditService->log('approval_requested', 'Part', $part->id, null, 'Submitted for initial release approval');
+
+        return back()->with('success', 'Part submitted for approval.');
     }
 }

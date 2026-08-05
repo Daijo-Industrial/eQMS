@@ -12,16 +12,19 @@ use App\Services\WorkflowEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
+use App\Services\ApprovalService;
+
 class DrawingController extends Controller
 {
     protected AuditService $auditService;
-
     protected WorkflowEngine $workflowEngine;
+    protected ApprovalService $approvalService;
 
-    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
+    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine, ApprovalService $approvalService)
     {
         $this->auditService = $auditService;
         $this->workflowEngine = $workflowEngine;
+        $this->approvalService = $approvalService;
     }
 
     public function index()
@@ -149,5 +152,23 @@ class DrawingController extends Controller
             'Content-Type' => $mimeType,
             'Content-Disposition' => 'inline; filename="'.($revision->file_name ?? basename($revision->file_path)).'"',
         ]);
+    }
+
+    public function requestApproval(Drawing $drawing)
+    {
+        if (!in_array($drawing->status, ['draft', 'review_required'])) {
+            return back()->with('error', 'Only draft or review-required drawings can be submitted for approval.');
+        }
+
+        $drawing->update(['status' => 'pending_approval']);
+
+        $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
+            ->where('id', '!=', auth()->id())
+            ->first() ?? \App\Models\User::first();
+
+        $this->approvalService->requestApproval($drawing, $approver, "Initial Release Approval: {$drawing->drawing_number}");
+        $this->auditService->log('approval_requested', 'Drawing', $drawing->id, null, 'Submitted for initial release approval');
+
+        return back()->with('success', 'Drawing submitted for approval.');
     }
 }

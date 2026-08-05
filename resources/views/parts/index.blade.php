@@ -43,12 +43,16 @@
                 <td class="px-6 py-4 text-sm text-slate-300">{{ $part->name }}</td>
                 <td class="px-6 py-4 text-sm text-slate-300 font-mono">{{ $part->revision }}</td>
                 <td class="px-6 py-4 text-sm">
-                    @if($part->status === 'active')
+                    @if($part->status === 'active' || $part->status === 'released')
                         <x-badge type="success">Active</x-badge>
+                    @elseif($part->status === 'pending_approval')
+                        <x-badge type="warning">Pending Approval</x-badge>
+                    @elseif($part->status === 'review_required')
+                        <x-badge type="warning">Review Required</x-badge>
                     @elseif($part->status === 'obsolete')
                         <x-badge type="danger">Obsolete</x-badge>
                     @else
-                        <x-badge type="warning">Draft</x-badge>
+                        <x-badge type="info">Draft</x-badge>
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm text-slate-400">{{ $part->owner->name ?? 'System' }}</td>

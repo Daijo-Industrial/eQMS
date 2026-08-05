@@ -12,9 +12,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Class Drawing
  */
+use App\Traits\HasApprovals;
+
 class Drawing extends Model
 {
-    use HasFactory, SoftDeletes, Auditable;
+    use HasFactory, SoftDeletes, Auditable, HasApprovals;
 
     /**
      * The attributes that are mass assignable.
