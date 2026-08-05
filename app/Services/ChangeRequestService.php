@@ -33,6 +33,17 @@ class ChangeRequestService
 
         $changeRequest = ChangeRequest::create($data);
 
+        // Auto-populate change_request_impacts table
+        $impacts = $this->workflowEngine->propagateImpact($changeRequest->affected_entity_type, $changeRequest->affected_entity_id);
+        foreach ($impacts as $impact) {
+            $changeRequest->impacts()->create([
+                'entity_type' => $impact['entity_type'],
+                'entity_id' => $impact['entity_id'],
+                'impact_description' => "Impacted downstream {$impact['entity_type']}: {$impact['name']} ({$impact['details']})",
+                'status' => 'pending',
+            ]);
+        }
+
         $this->auditService->log('created', 'ChangeRequest', $changeRequest->id, null, 'Change request initiated');
         $this->workflowEngine->trigger('ChangeRequest', 'created', $changeRequest);
 
@@ -59,6 +70,11 @@ class ChangeRequestService
         $changeRequest->update([
             'status' => 'resolved',
             'resolution' => $resolution,
+            'resolved_at' => now()
+        ]);
+
+        $changeRequest->impacts()->update([
+            'status' => 'resolved',
             'resolved_at' => now()
         ]);
 

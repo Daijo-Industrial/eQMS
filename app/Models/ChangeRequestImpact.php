@@ -20,10 +20,11 @@ class ChangeRequestImpact extends Model
      */
     protected $fillable = [
         'change_request_id',
-        'department',
-        'description',
-        'cost_impact',
-        'time_impact'
+        'entity_type',
+        'entity_id',
+        'impact_description',
+        'status',
+        'resolved_at'
     ];
 
     /**

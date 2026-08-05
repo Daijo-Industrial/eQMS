@@ -51,7 +51,7 @@ class PartController extends Controller
 
     public function show(Part $part)
     {
-        $part->load(['drawings', 'dfmeas', 'pfmeas', 'controlPlans', 'workInstructions', 'ppapPackages']);
+        $part->load(['drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'characteristics']);
         return view('parts.show', compact('part'));
     }
 

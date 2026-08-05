@@ -109,19 +109,143 @@
                 </div>
             </div>
 
-            @if($part->drawings->isNotEmpty())
-                <div class="mt-4">
-                    <h4 class="text-sm font-semibold text-slate-300 mb-2">Drawings</h4>
-                    <ul class="divide-y divide-slate-700/50">
-                        @foreach($part->drawings as $drw)
-                            <li class="py-2 flex justify-between items-center text-sm">
-                                <span class="font-medium text-slate-200">{{ $drw->title }}</span>
-                                <a href="{{ route('drawings.show', $drw) }}" class="text-blue-400 hover:underline text-xs">View Drawing</a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+            <div class="space-y-4 border-t border-slate-700/50 pt-4">
+                @if($part->drawings->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Drawings</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->drawings as $drw)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">{{ $drw->drawing_number }} - {{ $drw->title }}</span>
+                                    <a href="{{ route('drawings.show', $drw) }}" class="text-blue-400 hover:underline text-xs">View Drawing</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($part->dfmeas->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">DFMEAs</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->dfmeas as $dfmea)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">{{ $dfmea->title }}</span>
+                                    <a href="{{ route('dfmea.show', $dfmea) }}" class="text-blue-400 hover:underline text-xs">View DFMEA</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($part->pfmeas->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PFMEAs</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->pfmeas as $pfmea)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">{{ $pfmea->title }}</span>
+                                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-400 hover:underline text-xs">View PFMEA</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($part->processFlows->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Process Flows</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->processFlows as $flow)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">{{ $flow->title }} (Rev {{ $flow->revision }})</span>
+                                    <a href="{{ route('process-flows.show', $flow) }}" class="text-blue-400 hover:underline text-xs">View Process Flow</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($part->controlPlans->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Control Plans</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->controlPlans as $cp)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">{{ $cp->title }} (Rev {{ $cp->revision }})</span>
+                                    <a href="{{ route('control-plans.show', $cp) }}" class="text-blue-400 hover:underline text-xs">View Control Plan</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($part->workInstructions->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Work Instructions</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->workInstructions as $wi)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">{{ $wi->title }} (Rev {{ $wi->revision }})</span>
+                                    <a href="{{ route('work-instructions.show', $wi) }}" class="text-blue-400 hover:underline text-xs">View Instruction</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if($part->ppapPackages->isNotEmpty())
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PPAP Packages</h4>
+                        <ul class="divide-y divide-slate-700/50">
+                            @foreach($part->ppapPackages as $ppap)
+                                <li class="py-2 flex justify-between items-center text-sm">
+                                    <span class="font-medium text-slate-200">Level {{ $ppap->level }} Submission - {{ ucfirst($ppap->status) }}</span>
+                                    <a href="{{ route('ppap.show', $ppap) }}" class="text-blue-400 hover:underline text-xs">View PPAP Package</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+        </x-card>
+
+        <!-- Key Product Characteristics Summary -->
+        <x-card header="Key Product Characteristics (KCC / KPC)">
+            <x-data-table :headers="['#', 'Characteristic / Feature', 'Classification', 'Specification', 'Tolerance', 'Measurement Method']">
+                @forelse($part->characteristics as $index => $char)
+                    <tr class="hover:bg-slate-700/30 transition-colors">
+                        <td class="px-6 py-4 text-sm font-mono text-slate-400">
+                            {{ $char->number ?? ($index + 1) }}
+                        </td>
+                        <td class="px-6 py-4 text-sm font-semibold text-slate-100">
+                            {{ $char->name }}
+                        </td>
+                        <td class="px-6 py-4 text-sm">
+                            @if($char->type === 'key' || $char->is_critical)
+                                <x-badge type="danger">Key / Critical (KPC)</x-badge>
+                            @else
+                                <x-badge type="info">Standard</x-badge>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-sm font-mono text-slate-200">
+                            {{ $char->specification ?? 'N/A' }}
+                        </td>
+                        <td class="px-6 py-4 text-sm font-mono text-slate-200">
+                            {{ $char->tolerance ?? 'N/A' }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-slate-300">
+                            {{ $char->measurement_method ?? 'Visual / Caliper' }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-slate-400">
+                            No product characteristics recorded for this part yet. Add characteristics via the associated Drawing.
+                        </td>
+                    </tr>
+                @endforelse
+            </x-data-table>
         </x-card>
     </div>
 </div>

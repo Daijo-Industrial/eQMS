@@ -88,6 +88,38 @@
         @endif
     </x-card>
 
+    <!-- Persisted Downstream Impact Ledger Card -->
+    <x-card header="Downstream Impact Analysis & Ledger">
+        <x-data-table :headers="['Impacted Module', 'Entity ID / Name', 'Impact Description', 'Status']">
+            @forelse($changeRequest->impacts as $impact)
+                <tr class="hover:bg-slate-700/30 transition-colors">
+                    <td class="px-6 py-4 text-sm font-semibold text-blue-400">
+                        {{ $impact->entity_type }}
+                    </td>
+                    <td class="px-6 py-4 text-sm font-mono text-slate-200">
+                        #{{ $impact->entity_id }}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-slate-300">
+                        {{ $impact->impact_description }}
+                    </td>
+                    <td class="px-6 py-4 text-sm">
+                        @if($impact->status === 'resolved')
+                            <x-badge type="success">Resolved</x-badge>
+                        @else
+                            <x-badge type="warning">Pending Review</x-badge>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="4" class="px-6 py-8 text-center text-slate-400">
+                        No downstream entity impacts recorded for this change request.
+                    </td>
+                </tr>
+            @endforelse
+        </x-data-table>
+    </x-card>
+
     <!-- Formal Approval Workflow Card -->
     <x-card header="Approval Workflow Status">
         @forelse($changeRequest->approvals as $approval)

@@ -120,15 +120,23 @@ class WorkflowEngine
 
         $part = null;
 
-        if ($entityType === 'Part') {
+        $type = class_basename($entityType);
+
+        if ($type === 'Part') {
             $part = Part::find($entityId);
-        } elseif ($entityType === 'Drawing') {
+        } elseif ($type === 'Drawing') {
             $drawing = Drawing::find($entityId);
             $part = $drawing?->part;
-        } elseif ($entityType === 'ChangeRequest') {
+        } elseif ($type === 'ChangeRequest') {
             $cr = ChangeRequest::find($entityId);
-            if ($cr && $cr->affected_entity_type === 'Part') {
-                $part = Part::find($cr->affected_entity_id);
+            if ($cr && $cr->affected_entity_type) {
+                $targetType = class_basename($cr->affected_entity_type);
+                if ($targetType === 'Part') {
+                    $part = Part::find($cr->affected_entity_id);
+                } elseif ($targetType === 'Drawing') {
+                    $drawing = Drawing::find($cr->affected_entity_id);
+                    $part = $drawing?->part;
+                }
             }
         }
 

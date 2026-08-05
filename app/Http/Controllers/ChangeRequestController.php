@@ -31,8 +31,8 @@ class ChangeRequestController extends Controller
 
     public function create()
     {
-        $parts = Part::all();
-        $drawings = Drawing::all();
+        $parts = Part::whereIn('status', ['active', 'released', 'review_required'])->get();
+        $drawings = Drawing::whereIn('status', ['active', 'released', 'review_required'])->get();
 
         return view('change-requests.create', compact('parts', 'drawings'));
     }

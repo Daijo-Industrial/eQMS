@@ -23,11 +23,12 @@ class Characteristic extends Model
     protected $fillable = [
         'part_id',
         'drawing_revision_id',
-        'number',
+        'name',
         'type',
         'specification',
         'tolerance',
-        'is_critical'
+        'measurement_method',
+        'notes'
     ];
 
     /**

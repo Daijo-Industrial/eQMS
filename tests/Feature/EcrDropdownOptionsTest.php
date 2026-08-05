@@ -13,7 +13,7 @@ class EcrDropdownOptionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_parts_and_drawings_render_in_ecr_create_view()
+    public function test_only_active_or_released_parts_and_drawings_render_in_ecr_create_view()
     {
         $user = User::factory()->create();
         $adminRole = Role::firstOrCreate(['name' => 'admin'], ['display_name' => 'Administrator']);
@@ -29,7 +29,7 @@ class EcrDropdownOptionsTest extends TestCase
         $response->assertStatus(200);
 
         $response->assertSee('PRT-ALL-001');
-        $response->assertSee('PRT-ALL-002');
+        $response->assertDontSee('PRT-ALL-002');
         $response->assertSee('DRW-ALL-001');
         $response->assertSee('DRW-ALL-002');
     }

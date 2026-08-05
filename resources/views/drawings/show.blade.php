@@ -183,6 +183,75 @@
         </x-data-table>
     </x-card>
 
+    <!-- Drawing Characteristics Card -->
+    @php
+        $characteristics = $drawing->revisions->flatMap->characteristics;
+        if($characteristics->isEmpty() && $drawing->part) {
+            $characteristics = $drawing->part->characteristics;
+        }
+    @endphp
+    <x-card header="Drawing Characteristics & Specifications (KCC / KPC)">
+        <x-slot:action>
+            @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
+                <x-button variant="primary" x-data x-on:click="$dispatch('open-modal', 'add-characteristic')">
+                    <svg class="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Add Characteristic
+                </x-button>
+            @endif
+        </x-slot:action>
+
+        <x-data-table :headers="['#', 'Feature / Characteristic', 'Classification', 'Nominal Spec', 'Tolerance', 'Measurement Method', 'Actions']">
+            @forelse($characteristics as $index => $char)
+                <tr class="hover:bg-slate-700/30 transition-colors">
+                    <td class="px-6 py-4 text-sm font-mono text-slate-400">
+                        {{ $char->number ?? ($index + 1) }}
+                    </td>
+                    <td class="px-6 py-4 text-sm font-semibold text-slate-100">
+                        {{ $char->name }}
+                        @if($char->notes)
+                            <span class="block text-xs text-slate-400 mt-0.5">{{ $char->notes }}</span>
+                        @endif
+                    </td>
+                    <td class="px-6 py-4 text-sm">
+                        @if($char->type === 'key' || $char->is_critical)
+                            <x-badge type="danger">Key / Critical (KPC)</x-badge>
+                        @else
+                            <x-badge type="info">Standard</x-badge>
+                        @endif
+                    </td>
+                    <td class="px-6 py-4 text-sm font-mono text-slate-200">
+                        {{ $char->specification ?? 'N/A' }}
+                    </td>
+                    <td class="px-6 py-4 text-sm font-mono text-slate-200">
+                        {{ $char->tolerance ?? 'N/A' }}
+                    </td>
+                    <td class="px-6 py-4 text-sm text-slate-300">
+                        {{ $char->measurement_method ?? 'Visual / Caliper' }}
+                    </td>
+                    <td class="px-6 py-4 text-sm">
+                        @if(auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
+                            <form action="{{ route('drawings.characteristics.destroy', [$drawing, $char]) }}" method="POST" class="inline" onsubmit="return confirm('Remove characteristic?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">Delete</button>
+                            </form>
+                        @else
+                            <span class="text-slate-500 text-xs">Read Only</span>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="7" class="px-6 py-8 text-center text-slate-400">
+                        No key characteristics recorded for this drawing yet. Click <strong>Add Characteristic</strong> to define nominal specifications & tolerances.
+                    </td>
+                </tr>
+            @endforelse
+        </x-data-table>
+    </x-card>
+
     <!-- File Preview Modal -->
     <div 
         x-show="previewOpen" 
@@ -278,5 +347,50 @@
         <h2 class="text-lg font-medium text-slate-100 mb-4">Add Drawing Revision</h2>
         @include('drawings._revision-form', ['drawing' => $drawing])
     </div>
+</x-modal>
+
+<x-modal name="add-characteristic" title="Add Drawing Characteristic">
+    <form action="{{ route('drawings.characteristics.store', $drawing) }}" method="POST" class="p-6 space-y-4">
+        @csrf
+        <div>
+            <label for="char_name" class="block text-sm font-medium text-slate-300 mb-1">Characteristic / Feature Name *</label>
+            <x-input id="char_name" name="name" required placeholder="e.g. Outer Diameter, Bore Depth, Flatness" class="w-full" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label for="char_type" class="block text-sm font-medium text-slate-300 mb-1">Classification *</label>
+                <select id="char_type" name="type" required class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 focus:ring-2 focus:ring-blue-500">
+                    <option value="standard">Standard</option>
+                    <option value="key">Key / Critical (KPC)</option>
+                </select>
+            </div>
+            <div>
+                <label for="specification" class="block text-sm font-medium text-slate-300 mb-1">Nominal Specification</label>
+                <x-input id="specification" name="specification" placeholder="e.g. 300.0 mm" class="w-full" />
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label for="tolerance" class="block text-sm font-medium text-slate-300 mb-1">Tolerance</label>
+                <x-input id="tolerance" name="tolerance" placeholder="e.g. ± 0.05 mm" class="w-full" />
+            </div>
+            <div>
+                <label for="measurement_method" class="block text-sm font-medium text-slate-300 mb-1">Measurement Method</label>
+                <x-input id="measurement_method" name="measurement_method" placeholder="e.g. CMM, Digital Micrometer" class="w-full" />
+            </div>
+        </div>
+
+        <div>
+            <label for="notes" class="block text-sm font-medium text-slate-300 mb-1">Notes / Instructions</label>
+            <textarea id="notes" name="notes" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-100 focus:ring-2 focus:ring-blue-500" placeholder="Optional inspection notes..."></textarea>
+        </div>
+
+        <div class="flex justify-end space-x-3 pt-4 border-t border-slate-700">
+            <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'add-characteristic')">Cancel</x-button>
+            <x-button type="submit" variant="primary">Save Characteristic</x-button>
+        </div>
+    </form>
 </x-modal>
 @endsection

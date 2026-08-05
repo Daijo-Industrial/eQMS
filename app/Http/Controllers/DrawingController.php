@@ -70,7 +70,7 @@ class DrawingController extends Controller
 
     public function show(Drawing $drawing)
     {
-        $drawing->load('revisions', 'part');
+        $drawing->load(['revisions.characteristics', 'part.characteristics']);
 
         return view('drawings.show', compact('drawing'));
     }
