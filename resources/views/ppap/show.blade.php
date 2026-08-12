@@ -18,12 +18,15 @@
     </x-slot:actions>
 </x-page-header>
 
+{{-- APQP Pipeline Traceability Navigation --}}
+<x-apqp-pipeline :part="$ppap->part" currentStage="ppap" />
+
 <div class="space-y-6">
     <!-- Package Overview Grid -->
-    <x-card header="Package Overview">
-        <dl class="grid grid-cols-1 md:grid-cols-5 gap-6">
+    <x-card header="Package Overview & APQP Traceability">
+        <dl class="grid grid-cols-1 md:grid-cols-6 gap-6">
             <div>
-                <dt class="text-sm font-medium text-slate-400">Target Part</dt>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Target Part</dt>
                 <dd class="mt-1 text-sm font-semibold">
                     @if($ppap->part)
                         <a href="{{ route('parts.show', $ppap->part) }}" class="text-blue-400 hover:underline">
@@ -35,17 +38,33 @@
                 </dd>
             </div>
             <div>
-                <dt class="text-sm font-medium text-slate-400">Supplier</dt>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Linked Blueprint / Drawing</dt>
+                <dd class="mt-1 text-sm font-semibold">
+                    @if($ppap->part?->drawings?->first())
+                        @php $latestDrw = $ppap->part->drawings->first(); @endphp
+                        <a href="{{ route('drawings.show', $latestDrw) }}" class="text-cyan-400 hover:underline flex items-center gap-1">
+                            <svg class="w-4 h-4 text-cyan-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>{{ $latestDrw->drawing_number }}</span>
+                        </a>
+                    @else
+                        <span class="text-slate-500 text-xs italic">No drawing linked</span>
+                    @endif
+                </dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Supplier</dt>
                 <dd class="mt-1 text-sm text-slate-200">
                     {{ $ppap->supplier->name ?? 'Internal Engineering' }}
                 </dd>
             </div>
             <div>
-                <dt class="text-sm font-medium text-slate-400">Submission Level</dt>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Submission Level</dt>
                 <dd class="mt-1 text-sm font-mono text-slate-100">Level {{ $ppap->level }}</dd>
             </div>
             <div>
-                <dt class="text-sm font-medium text-slate-400">Overall Status</dt>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Overall Status</dt>
                 <dd class="mt-1">
                     @if($ppapStatus === 'approved')
                         <x-badge type="success">Approved</x-badge>
@@ -61,7 +80,7 @@
                 </dd>
             </div>
             <div>
-                <dt class="text-sm font-medium text-slate-400">Submission Date</dt>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Submission Date</dt>
                 <dd class="mt-1 text-sm text-slate-400">
                     {{ $ppap->submission_date ? \Carbon\Carbon::parse($ppap->submission_date)->format('Y-m-d') : 'Pending' }}
                 </dd>
@@ -94,7 +113,38 @@
                         {{ $index + 1 }}
                     </td>
                     <td class="px-6 py-4 text-sm font-medium text-slate-100">
-                        {{ $element->element_name }}
+                        <span>{{ $element->element_name }}</span>
+                        
+                        {{-- Smart Module Badges --}}
+                        @if(str_contains(strtolower($element->element_name), 'design record') && $ppap->part?->drawings?->first())
+                            <div class="mt-1">
+                                <a href="{{ route('drawings.show', $ppap->part->drawings->first()) }}" class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 hover:underline">
+                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" /></svg>
+                                    Linked Drawing: {{ $ppap->part->drawings->first()->drawing_number }}
+                                </a>
+                            </div>
+                        @elseif(str_contains(strtolower($element->element_name), 'dfmea') && $ppap->part?->dfmeas?->first())
+                            <div class="mt-1">
+                                <a href="{{ route('dfmea.show', $ppap->part->dfmeas->first()) }}" class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:underline">
+                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" /></svg>
+                                    Linked DFMEA: {{ $ppap->part->dfmeas->first()->title }}
+                                </a>
+                            </div>
+                        @elseif(str_contains(strtolower($element->element_name), 'pfmea') && $ppap->part?->pfmeas?->first())
+                            <div class="mt-1">
+                                <a href="{{ route('pfmea.show', $ppap->part->pfmeas->first()) }}" class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/30 text-purple-400 hover:underline">
+                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" /></svg>
+                                    Linked PFMEA: {{ $ppap->part->pfmeas->first()->title }}
+                                </a>
+                            </div>
+                        @elseif(str_contains(strtolower($element->element_name), 'control plan') && $ppap->part?->controlPlans?->first())
+                            <div class="mt-1">
+                                <a href="{{ route('control-plans.show', $ppap->part->controlPlans->first()) }}" class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:underline">
+                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" /></svg>
+                                    Linked Control Plan
+                                </a>
+                            </div>
+                        @endif
                     </td>
                     <td class="px-6 py-4 text-sm whitespace-nowrap">
                         @if($element->approval_status === 'approved')

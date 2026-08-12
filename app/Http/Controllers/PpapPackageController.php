@@ -79,7 +79,16 @@ class PpapPackageController extends Controller
 
     public function show(PpapPackage $ppap)
     {
-        $ppap->load('elements');
+        $ppap->load([
+            'part.drawings', 
+            'part.dfmeas', 
+            'part.pfmeas', 
+            'part.controlPlans', 
+            'part.workInstructions', 
+            'supplier', 
+            'owner', 
+            'elements.reviewer'
+        ]);
         return view('ppap.show', compact('ppap'));
     }
 
