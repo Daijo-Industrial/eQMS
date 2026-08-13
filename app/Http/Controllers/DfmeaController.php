@@ -69,7 +69,13 @@ class DfmeaController extends Controller
 
     public function store(StoreDfmeaRequest $request)
     {
-        $part = Part::findOrFail($request->part_id);
+        $part = Part::with(['dfmeas', 'drawings'])->findOrFail($request->part_id);
+
+        // Enforce: Block creation if single-drawing part already has an established DFMEA
+        $existingDfmea = $part->dfmeas->first();
+        if ($existingDfmea && $part->drawings->count() <= 1 && !$request->filled('drawing_id')) {
+            return redirect()->route('dfmea.show', $existingDfmea)->with('error', "Creation blocked: Part {$part->part_number} already has an established DFMEA ({$existingDfmea->document_number}). Please review the existing DFMEA or submit an Engineering Change Request (ECR).");
+        }
         
         $number = $request->input('number') ?: "DFMEA-{$part->part_number}";
         $title = $request->input('title') ?: "DFMEA: {$part->name} ({$part->part_number})";

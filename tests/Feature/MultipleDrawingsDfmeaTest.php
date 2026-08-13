@@ -51,4 +51,20 @@ class MultipleDrawingsDfmeaTest extends TestCase
         // Verify DFMEA is explicitly linked to Machining Drawing
         $this->assertEquals($machiningDrawing->id, $dfmea->drawing_id);
     }
+
+    public function test_warns_and_redirects_if_single_drawing_part_already_has_dfmea()
+    {
+        $part = Part::create(['part_number' => 'SINGLE-DWG-001', 'name' => 'Single Blueprint Axle', 'status' => 'active', 'owner_id' => $this->engineer->id]);
+        $drawing = Drawing::create(['part_id' => $part->id, 'drawing_number' => 'DRW-SINGLE-001', 'title' => 'Axle Blueprint', 'status' => 'active', 'owner_id' => $this->engineer->id]);
+        $existingDfmea = Dfmea::create(['part_id' => $part->id, 'drawing_id' => $drawing->id, 'number' => 'DFMEA-SINGLE-001', 'title' => 'Existing Axle DFMEA', 'status' => 'active', 'owner_id' => $this->engineer->id]);
+
+        // Attempt to create a duplicate DFMEA for the same single-drawing part
+        $response = $this->actingAs($this->engineer)->post(route('dfmea.store'), [
+            'part_id' => $part->id,
+        ]);
+
+        // Verify engineer is redirected to the existing DFMEA with a creation blocked error
+        $response->assertRedirect(route('dfmea.show', $existingDfmea));
+        $response->assertSessionHas('error');
+    }
 }

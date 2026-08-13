@@ -17,6 +17,11 @@
     title: '{{ old('title', $defaultTitle ?? '') }}',
     description: '{{ old('description', $defaultDescription ?? '') }}',
     revision: '{{ old('revision', $defaultRevision ?? 'A.1') }}',
+    get isCreationBlocked() {
+        if (!this.selectedPartId || !this.partsMap[this.selectedPartId]) return false;
+        const p = this.partsMap[this.selectedPartId];
+        return p.has_active_dfmea && (!p.drawings || p.drawings.length <= 1);
+    },
     onPartChange() {
         if (this.selectedPartId && this.partsMap[this.selectedPartId]) {
             const p = this.partsMap[this.selectedPartId];
@@ -62,77 +67,57 @@
                 </div>
             </template>
 
-            <!-- Dynamic Smart Lifecycle Acknowledgment Banners -->
-            <template x-if="selectedPartId && partsMap[selectedPartId]">
-                <div>
-                    <!-- Case 1: Active Part with Existing Active DFMEA -->
-                    <template x-if="partsMap[selectedPartId].status === 'active' && partsMap[selectedPartId].has_active_dfmea">
-                        <div class="p-4 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 space-y-2 text-sm">
-                            <div class="font-semibold text-amber-300">Existing Active DFMEA Detected</div>
-                            <p class="text-xs text-amber-200/90 leading-relaxed">
-                                Active production part <strong class="text-amber-100" x-text="partsMap[selectedPartId].part_number"></strong> already has an established DFMEA: 
-                                <strong class="text-amber-100" x-text="partsMap[selectedPartId].existing_dfmea_code + ' (Rev ' + partsMap[selectedPartId].existing_dfmea_rev + ')'"></strong>.
-                            </p>
-                            <div class="pt-1 flex flex-wrap gap-2 text-xs">
-                                <a :href="'/dfmea/' + partsMap[selectedPartId].existing_dfmea_id" class="font-semibold text-amber-300 hover:underline">
-                                    View Existing DFMEA &rarr;
-                                </a>
-                                <span class="text-amber-500/50">|</span>
-                                <a href="{{ route('change-requests.create') }}" class="font-semibold text-blue-400 hover:underline">
-                                    Submit Change Request (ECR) &rarr;
-                                </a>
-                            </div>
+            <!-- Strict Enforcement Notice for Single-Drawing Parts with Existing DFMEA -->
+            <template x-if="isCreationBlocked">
+                <div class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/50 text-rose-200 space-y-3 text-sm">
+                    <div class="font-bold text-rose-300 flex items-center space-x-2">
+                        <span>Creation Blocked: Existing DFMEA Enforced</span>
+                    </div>
+                    <p class="text-xs text-rose-200/90 leading-relaxed">
+                        Part <strong class="text-rose-100" x-text="partsMap[selectedPartId].part_number"></strong> has only 1 blueprint drawing and already has an established DFMEA: 
+                        <strong class="text-rose-100" x-text="partsMap[selectedPartId].existing_dfmea_code + ' (Rev ' + partsMap[selectedPartId].existing_dfmea_rev + ')'"></strong>.
+                    </p>
+                    <div class="p-3 rounded-lg bg-slate-900/80 border border-rose-500/30 text-xs space-y-2">
+                        <p class="font-semibold text-slate-200">You must choose one of the following options:</p>
+                        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                            <a :href="'/dfmea/' + partsMap[selectedPartId].existing_dfmea_id" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors">
+                                Review Existing DFMEA &rarr;
+                            </a>
+                            <a href="{{ route('change-requests.create') }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs transition-colors">
+                                Request ECR (Design Change) &rarr;
+                            </a>
                         </div>
-                    </template>
-
-                    <!-- Case 2: Active Part without DFMEA -->
-                    <template x-if="partsMap[selectedPartId].status === 'active' && !partsMap[selectedPartId].has_active_dfmea">
-                        <div class="p-4 rounded-xl bg-yellow-950/40 border border-yellow-500/40 text-yellow-200 space-y-1 text-sm">
-                            <div class="font-semibold text-yellow-300">Active Part Baseline Creation</div>
-                            <p class="text-xs text-yellow-200/90">
-                                Establishing initial baseline DFMEA for active production part <strong class="text-yellow-100" x-text="partsMap[selectedPartId].part_number"></strong>.
-                            </p>
-                        </div>
-                    </template>
-
-                    <!-- Case 3: Draft Part (NPD Phase) -->
-                    <template x-if="partsMap[selectedPartId].status === 'draft'">
-                        <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 space-y-1 text-sm">
-                            <div class="font-semibold text-emerald-300">New Product Development (NPD) Authoring</div>
-                            <p class="text-xs text-emerald-200/90">
-                                Authoring initial DFMEA for Draft Part <strong class="text-emerald-100" x-text="partsMap[selectedPartId].part_number"></strong>. This DFMEA is required prior to production release approval.
-                            </p>
-                        </div>
-                    </template>
+                    </div>
                 </div>
             </template>
 
-            <!-- DFMEA Document # (Auto-filled on part selection, fully editable) -->
             <div>
                 <label for="number" class="block text-sm font-medium text-slate-300 mb-1">DFMEA Document #</label>
-                <input type="text" id="number" name="number" x-model="number" placeholder="Auto-generated on part selection" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm font-mono" />
+                <input type="text" id="number" name="number" x-model="number" :disabled="isCreationBlocked" placeholder="Auto-generated on part selection" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm font-mono disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
 
             <div>
                 <label for="title" class="block text-sm font-medium text-slate-300 mb-1">DFMEA Title / Subject</label>
-                <input type="text" id="title" name="title" x-model="title" placeholder="Auto-generated on part selection" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm" />
+                <input type="text" id="title" name="title" x-model="title" :disabled="isCreationBlocked" placeholder="Auto-generated on part selection" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
 
             <div>
                 <label for="revision" class="block text-sm font-medium text-slate-300 mb-1">Initial Revision Code</label>
-                <input type="text" id="revision" name="revision" x-model="revision" required placeholder="A.1" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm font-mono" />
+                <input type="text" id="revision" name="revision" x-model="revision" required :disabled="isCreationBlocked" placeholder="A.1" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm font-mono disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
 
             <div>
                 <label for="description" class="block text-sm font-medium text-slate-300 mb-1">Description &amp; Scope</label>
-                <textarea id="description" name="description" x-model="description" rows="3" placeholder="Auto-generated scope" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm"></textarea>
+                <textarea id="description" name="description" x-model="description" rows="3" :disabled="isCreationBlocked" placeholder="Auto-generated scope" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"></textarea>
             </div>
 
             <div class="pt-4 flex justify-end space-x-3 border-t border-slate-800">
                 <a href="{{ route('dfmea.index') }}">
                     <x-button variant="secondary" type="button">Cancel</x-button>
                 </a>
-                <x-button variant="primary" type="submit">Create DFMEA</x-button>
+                <button type="submit" :disabled="isCreationBlocked" :class="isCreationBlocked ? 'bg-slate-700 text-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500 text-white'" class="px-5 py-2.5 rounded-lg font-medium text-sm transition-colors">
+                    Create DFMEA
+                </button>
             </div>
         </form>
     </x-card>
