@@ -58,11 +58,18 @@ class WorkInstructionController extends Controller
 
     public function edit(WorkInstruction $workInstruction)
     {
+        if ($workInstruction->locked) {
+            return redirect()->route('work-instructions.show', $workInstruction)->with('error', 'Work Instruction is locked on the shopfloor. Unlock first to edit.');
+        }
         return view('work-instructions.edit', compact('workInstruction'));
     }
 
     public function update(Request $request, WorkInstruction $workInstruction)
     {
+        if ($workInstruction->locked) {
+            return back()->with('error', 'Work Instruction is locked on the shopfloor. Unlock first to edit.');
+        }
+
         $workInstruction->update($request->validate([
             'title' => 'required|string',
             'content' => 'required|string'
@@ -73,6 +80,10 @@ class WorkInstructionController extends Controller
 
     public function destroy(WorkInstruction $workInstruction)
     {
+        if ($workInstruction->locked) {
+            return back()->with('error', 'Work Instruction is locked on the shopfloor. Unlock first to delete.');
+        }
+
         $workInstruction->delete();
         return redirect()->route('work-instructions.index')->with('success', 'Work Instruction deleted.');
     }
@@ -89,5 +100,35 @@ class WorkInstructionController extends Controller
         $workInstruction->update(['locked' => false]);
         $this->auditService->log('unlocked', 'WorkInstruction', $workInstruction->id, null, 'Work Instruction unlocked');
         return back()->with('success', 'Work Instruction unlocked.');
+    }
+
+    public function addStep(Request $request, WorkInstruction $workInstruction)
+    {
+        if ($workInstruction->locked) {
+            return back()->with('error', 'Work Instruction is locked on the shopfloor. Unlock first to add steps.');
+        }
+
+        $request->validate([
+            'step_number' => 'required|string',
+            'title' => 'required|string',
+            'procedure' => 'required|string',
+            'safety_notes' => 'nullable|string',
+            'quality_check' => 'nullable|string',
+        ]);
+
+        $steps = is_array($workInstruction->steps) ? $workInstruction->steps : (is_array($workInstruction->content) ? $workInstruction->content : json_decode($workInstruction->content ?? '[]', true));
+        $steps[] = [
+            'step_number' => $request->input('step_number'),
+            'title' => $request->input('title'),
+            'procedure' => $request->input('procedure'),
+            'safety_notes' => $request->input('safety_notes'),
+            'quality_check' => $request->input('quality_check'),
+        ];
+
+        $workInstruction->update(['content' => json_encode($steps)]);
+
+        $this->auditService->log('updated', 'WorkInstruction', $workInstruction->id, $workInstruction->revision, 'SOP step added to Work Instruction');
+
+        return redirect()->route('work-instructions.show', $workInstruction)->with('success', 'SOP step added successfully.');
     }
 }

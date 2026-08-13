@@ -40,6 +40,11 @@ class Dfmea extends Model
         'status' => \App\Enums\DocumentStatus::class,
     ];
 
+    public function getDocumentNumberAttribute(): string
+    {
+        return $this->number ?? ('DFMEA-' . str_pad($this->id, 4, '0', STR_PAD_LEFT));
+    }
+
     public function drawing(): BelongsTo
     {
         return $this->belongsTo(Drawing::class);

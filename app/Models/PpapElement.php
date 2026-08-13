@@ -67,4 +67,12 @@ class PpapElement extends Model
     {
         return $this->hasMany(PpapElementHistory::class);
     }
+
+    /**
+     * Get multi-file vault attachments relation.
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(PpapElementFile::class);
+    }
 }

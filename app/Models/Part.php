@@ -123,11 +123,92 @@ class Part extends Model
     }
 
     /**
-     * Get the changeRequests relation.
+     * Get or auto-initialize the primary PPAP Quality Vault for this Part.
      */
-    public function changeRequests(): HasMany
+    public function getPrimaryPpapPackageAttribute(): PpapPackage
     {
-        return $this->hasMany(ChangeRequest::class, 'affected_entity_id')
-            ->where('affected_entity_type', self::class);
+        $package = $this->ppapPackages()->first();
+        if (!$package) {
+            $package = $this->ppapPackages()->create([
+                'owner_id' => $this->owner_id ?? auth()->id(),
+                'level' => 3,
+                'status' => 'draft',
+            ]);
+
+            $standardElements = [
+                'Design Records',
+                'Engineering Change Documents',
+                'Customer Engineering Approval',
+                'Design Failure Mode and Effects Analysis (DFMEA)',
+                'Process Flow Diagram',
+                'Process Failure Mode and Effects Analysis (PFMEA)',
+                'Control Plan',
+                'Measurement System Analysis (MSA) Studies',
+                'Dimensional Results',
+                'Records of Material / Performance Test Results',
+                'Initial Process Studies (Capability Studies)',
+                'Qualified Laboratory Documentation',
+                'Appearance Approval Report (AAR)',
+                'Sample Production Parts',
+                'Master Sample',
+                'Checking Aids',
+                'Customer Specific Requirements',
+                'Part Submission Warrant (PSW)'
+            ];
+
+            foreach ($standardElements as $index => $elementName) {
+                $package->elements()->create([
+                    'element_type' => 'element_' . ($index + 1),
+                    'element_name' => $elementName,
+                    'approval_status' => 'pending'
+                ]);
+            }
+        }
+
+        return $package;
+    }
+
+    /**
+     * Get audit readiness metrics array for this Part.
+     */
+    public function getAuditReadinessAttribute(): array
+    {
+        $package = $this->ppap_packages_count ?? $this->ppapPackages()->count() > 0 
+            ? $this->ppapPackages->first() 
+            : $this->primary_ppap_package;
+
+        $elements = $package?->elements ?? collect();
+        $total = $elements->count() > 0 ? $elements->count() : 18;
+
+        $fulfilled = 0;
+        foreach ($elements as $el) {
+            $name = strtolower($el->element_name);
+            $hasFile = !empty($el->file_path) || ($el->relationLoaded('files') ? $el->files->count() > 0 : $el->files()->count() > 0);
+            $isApproved = ($el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status) === 'approved';
+            $isWaived = in_array(($el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status), ['waived', 'not_applicable']);
+            
+            // Check native eQMS modules
+            $hasNative = false;
+            if (str_contains($name, 'design record') && $this->drawings?->count() > 0) $hasNative = true;
+            elseif (str_contains($name, 'dfmea') && $this->dfmeas?->count() > 0) $hasNative = true;
+            elseif (str_contains($name, 'process flow') && $this->processFlows?->count() > 0) $hasNative = true;
+            elseif (str_contains($name, 'pfmea') && $this->pfmeas?->count() > 0) $hasNative = true;
+            elseif (str_contains($name, 'control plan') && $this->controlPlans?->count() > 0) $hasNative = true;
+
+            if ($hasFile || $isApproved || $isWaived || $hasNative) {
+                $fulfilled++;
+            }
+        }
+
+        $missingGaps = max(0, $total - $fulfilled);
+        $percent = $total > 0 ? round(($fulfilled / $total) * 100) : 0;
+
+        return [
+            'total' => $total,
+            'fulfilled' => $fulfilled,
+            'missing_gaps' => $missingGaps,
+            'percent' => $percent,
+            'package_id' => $package?->id,
+        ];
     }
 }

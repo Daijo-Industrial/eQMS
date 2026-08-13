@@ -24,7 +24,6 @@ class PpapPackage extends Model
      */
     protected $fillable = [
         'part_id',
-        'supplier_id',
         'owner_id',
         'level',
         'status',
@@ -54,11 +53,11 @@ class PpapPackage extends Model
     }
 
     /**
-     * Get the supplier relation.
+     * Delegate supplier to Part master as Single Source of Truth.
      */
-    public function supplier(): BelongsTo
+    public function getSupplierAttribute(): ?Supplier
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->part?->supplier;
     }
 
     /**

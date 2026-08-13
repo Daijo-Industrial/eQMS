@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Part;
 use App\Http\Requests\StorePartRequest;
 use App\Http\Requests\UpdatePartRequest;
+use App\Models\Approval;
+use App\Models\ChangeRequest;
+use App\Models\Part;
+use App\Models\User;
+use App\Notifications\ApprovalRequestedNotification;
+use App\Services\ApprovalService;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
-
-use App\Services\ApprovalService;
 
 class PartController extends Controller
 {
     protected AuditService $auditService;
+
     protected ApprovalService $approvalService;
 
     public function __construct(AuditService $auditService, ApprovalService $approvalService)
@@ -26,7 +30,7 @@ class PartController extends Controller
         $parts = Part::query()
             ->when($request->search, function ($query, $search) {
                 $query->where('part_number', 'like', "%{$search}%")
-                      ->orWhere('name', 'like', "%{$search}%");
+                    ->orWhere('name', 'like', "%{$search}%");
             })
             ->paginate(15);
 
@@ -48,7 +52,10 @@ class PartController extends Controller
             'owner_id' => auth()->id() ?? $request->owner_id ?? null,
         ]));
         
-        $this->auditService->log('created', 'Part', $part->id, $part->revision, 'Part created');
+        // Auto-initialize 18-element AIAG Quality Vault
+        $vault = $part->primary_ppap_package;
+
+        $this->auditService->log('created', 'Part', $part->id, $part->revision, 'Part created with 18-element Quality Vault');
 
         return redirect()->route('parts.index')->with('success', 'Part created successfully.');
     }
@@ -56,12 +63,13 @@ class PartController extends Controller
     public function show(Part $part)
     {
         $part->load(['drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'characteristics']);
+
         return view('parts.show', compact('part'));
     }
 
     public function edit(Part $part)
     {
-        $statusVal = $part->status?->value ?? (string)$part->status;
+        $statusVal = $part->status?->value ?? (string) $part->status;
         if ($statusVal === 'rejected') {
             return redirect()->route('parts.show', $part)->with('error', 'This part is currently in Rejected status. Click "Re-Open as Draft" to unlock it for editing.');
         }
@@ -74,7 +82,7 @@ class PartController extends Controller
 
     public function update(UpdatePartRequest $request, Part $part)
     {
-        $statusVal = $part->status?->value ?? (string)$part->status;
+        $statusVal = $part->status?->value ?? (string) $part->status;
         if ($statusVal === 'rejected') {
             return redirect()->route('parts.show', $part)->with('error', 'This part is currently in Rejected status. Click "Re-Open as Draft" to unlock it for editing.');
         }
@@ -83,7 +91,7 @@ class PartController extends Controller
         }
 
         $part->update($request->validated());
-        
+
         $this->auditService->log('updated', 'Part', $part->id, $part->revision, 'Part updated');
 
         return redirect()->route('parts.show', $part)->with('success', 'Part updated successfully.');
@@ -92,7 +100,7 @@ class PartController extends Controller
     public function destroy(Part $part)
     {
         $part->delete();
-        
+
         $this->auditService->log('deleted', 'Part', $part->id, null, 'Part deleted');
 
         return redirect()->route('parts.index')->with('success', 'Part deleted successfully.');
@@ -100,18 +108,18 @@ class PartController extends Controller
 
     public function requestApproval(Part $part)
     {
-        if (!in_array($part->status?->value ?? $part->status, ['draft', 'review_required'])) {
+        if (! in_array($part->status?->value ?? $part->status, ['draft', 'review_required'])) {
             return back()->with('error', 'Only draft or review-required parts can be submitted for approval.');
         }
 
         $part->update(['status' => 'pending_approval']);
 
         $approverId = request('approver_id');
-        $approver = $approverId ? \App\Models\User::find($approverId) : null;
+        $approver = $approverId ? User::find($approverId) : null;
         if (! $approver) {
-            $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
+            $approver = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
                 ->where('id', '!=', auth()->id())
-                ->first() ?? \App\Models\User::first();
+                ->first() ?? User::first();
         }
 
         $this->approvalService->requestApproval($part, $approver, "Initial Release Approval: {$part->part_number}");
@@ -122,7 +130,7 @@ class PartController extends Controller
 
     public function reopen(Part $part)
     {
-        $statusVal = $part->status?->value ?? (string)$part->status;
+        $statusVal = $part->status?->value ?? (string) $part->status;
         if ($statusVal !== 'rejected') {
             return back()->with('error', 'Only rejected parts can be re-opened as draft.');
         }
@@ -145,15 +153,15 @@ class PartController extends Controller
         $trashedParts = Part::onlyTrashed()
             ->with([
                 'owner',
-                'drawings'       => fn($q) => $q->withTrashed(),
-                'dfmeas'         => fn($q) => $q->withTrashed(),
-                'pfmeas'         => fn($q) => $q->withTrashed(),
-                'processFlows'   => fn($q) => $q->withTrashed(),
-                'controlPlans'   => fn($q) => $q->withTrashed(),
-                'workInstructions' => fn($q) => $q->withTrashed(),
-                'ppapPackages'   => fn($q) => $q->withTrashed(),
-                'characteristics'=> fn($q) => $q->withTrashed(),
-                'changeRequests' => fn($q) => $q->withTrashed(),
+                'drawings' => fn ($q) => $q->withTrashed(),
+                'dfmeas' => fn ($q) => $q->withTrashed(),
+                'pfmeas' => fn ($q) => $q->withTrashed(),
+                'processFlows' => fn ($q) => $q->withTrashed(),
+                'controlPlans' => fn ($q) => $q->withTrashed(),
+                'workInstructions' => fn ($q) => $q->withTrashed(),
+                'ppapPackages' => fn ($q) => $q->withTrashed(),
+                'characteristics' => fn ($q) => $q->withTrashed(),
+                'changeRequests' => fn ($q) => $q->withTrashed(),
             ])
             ->latest('deleted_at')
             ->paginate(20);
@@ -167,34 +175,34 @@ class PartController extends Controller
     public function restore(int $id)
     {
         $part = Part::onlyTrashed()->with([
-            'drawings', 'dfmeas', 'pfmeas', 'processFlows', 
-            'controlPlans', 'workInstructions', 'ppapPackages'
+            'drawings', 'dfmeas', 'pfmeas', 'processFlows',
+            'controlPlans', 'workInstructions', 'ppapPackages',
         ])->findOrFail($id);
-        
+
         // True Restore (status remains unchanged)
         $part->restore();
-        
+
         $message = "Part {$part->part_number} restored from trash by admin.";
 
         // 1. Handle Workflow "Wake Up" for the Part itself
-        $statusVal = is_object($part->status) ? $part->status->value : (string)$part->status;
-        
+        $statusVal = is_object($part->status) ? $part->status->value : (string) $part->status;
+
         if ($statusVal === 'pending_approval') {
             $this->wakeUpApprover($part, "Part {$part->part_number}");
-            $message .= " Notification re-sent to part approver.";
+            $message .= ' Notification re-sent to part approver.';
         }
 
         // 2. Handle Workflow "Wake Up" for all linked records
         $linkedCollections = [
-            $part->drawings, $part->dfmeas, $part->pfmeas, 
-            $part->processFlows, $part->controlPlans, 
-            $part->workInstructions, $part->ppapPackages
+            $part->drawings, $part->dfmeas, $part->pfmeas,
+            $part->processFlows, $part->controlPlans,
+            $part->workInstructions, $part->ppapPackages,
         ];
 
         $wokenUpCount = 0;
         foreach ($linkedCollections as $collection) {
             foreach ($collection as $record) {
-                $recStatus = is_object($record->status) ? $record->status->value : (string)$record->status;
+                $recStatus = is_object($record->status) ? $record->status->value : (string) $record->status;
                 if ($recStatus === 'pending_approval') {
                     if ($this->wakeUpApprover($record, class_basename($record))) {
                         $wokenUpCount++;
@@ -218,23 +226,25 @@ class PartController extends Controller
      */
     protected function wakeUpApprover($approvable, $entityName): bool
     {
-        $approval = \App\Models\Approval::where('approvable_type', get_class($approvable))
+        $approval = Approval::where('approvable_type', get_class($approvable))
             ->where('approvable_id', $approvable->id)
             ->where('status', 'pending')
             ->first();
 
         if ($approval && $approval->assignedTo) {
             try {
-                $approval->assignedTo->notify(new \App\Notifications\ApprovalRequestedNotification(
+                $approval->assignedTo->notify(new ApprovalRequestedNotification(
                     "Approval Required (Restored): {$approval->title}",
                     "A previously deleted part has been restored. You have an active approval request for {$entityName}.",
                     $approval->id
                 ));
+
                 return true;
             } catch (\Throwable $e) {
                 // Ignore mailer errors
             }
         }
+
         return false;
     }
 
@@ -246,15 +256,15 @@ class PartController extends Controller
     {
         $part = Part::onlyTrashed()
             ->with([
-                'drawings'        => fn($q) => $q->withTrashed(),
-                'dfmeas'          => fn($q) => $q->withTrashed(),
-                'pfmeas'          => fn($q) => $q->withTrashed(),
-                'processFlows'    => fn($q) => $q->withTrashed(),
-                'controlPlans'    => fn($q) => $q->withTrashed(),
-                'workInstructions'=> fn($q) => $q->withTrashed(),
-                'ppapPackages'    => fn($q) => $q->withTrashed(),
-                'characteristics' => fn($q) => $q->withTrashed(),
-                'changeRequests'  => fn($q) => $q->withTrashed(),
+                'drawings' => fn ($q) => $q->withTrashed(),
+                'dfmeas' => fn ($q) => $q->withTrashed(),
+                'pfmeas' => fn ($q) => $q->withTrashed(),
+                'processFlows' => fn ($q) => $q->withTrashed(),
+                'controlPlans' => fn ($q) => $q->withTrashed(),
+                'workInstructions' => fn ($q) => $q->withTrashed(),
+                'ppapPackages' => fn ($q) => $q->withTrashed(),
+                'characteristics' => fn ($q) => $q->withTrashed(),
+                'changeRequests' => fn ($q) => $q->withTrashed(),
             ])
             ->findOrFail($id);
 
@@ -267,20 +277,20 @@ class PartController extends Controller
 
         // Collect orphan counts for audit
         $orphanSummary = [
-            'drawings'          => $part->drawings->count(),
-            'dfmeas'            => $part->dfmeas->count(),
-            'pfmeas'            => $part->pfmeas->count(),
-            'process_flows'     => $part->processFlows->count(),
-            'control_plans'     => $part->controlPlans->count(),
+            'drawings' => $part->drawings->count(),
+            'dfmeas' => $part->dfmeas->count(),
+            'pfmeas' => $part->pfmeas->count(),
+            'process_flows' => $part->processFlows->count(),
+            'control_plans' => $part->controlPlans->count(),
             'work_instructions' => $part->workInstructions->count(),
-            'ppap_packages'     => $part->ppapPackages->count(),
-            'characteristics'   => $part->characteristics->count(),
-            'change_requests'   => $part->changeRequests->count(),
+            'ppap_packages' => $part->ppapPackages->count(),
+            'characteristics' => $part->characteristics->count(),
+            'change_requests' => $part->changeRequests->count(),
         ];
 
         // Force-delete polymorphic ChangeRequests (no SQL cascade for these —
         // they link via affected_entity_type / affected_entity_id, not a FK)
-        \App\Models\ChangeRequest::withTrashed()
+        ChangeRequest::withTrashed()
             ->where('affected_entity_type', Part::class)
             ->where('affected_entity_id', $part->id)
             ->forceDelete();
@@ -292,10 +302,10 @@ class PartController extends Controller
 
         $this->auditService->log(
             'purged', 'Part', $id, null,
-            "Part {$partNumber} permanently purged by admin. Orphans deleted: " .
+            "Part {$partNumber} permanently purged by admin. Orphans deleted: ".
             collect($orphanSummary)
                 ->filter()
-                ->map(fn($count, $type) => "{$count} {$type}")
+                ->map(fn ($count, $type) => "{$count} {$type}")
                 ->join(', ')
         );
 

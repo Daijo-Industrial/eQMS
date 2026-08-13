@@ -15,10 +15,12 @@
 </x-page-header>
 
 <x-card>
-    <x-data-table :headers="['PFMEA Code / Title', 'Associated Part', 'Revision', 'Status', 'Actions']">
+    <x-data-table :headers="['PFMEA Code / Title', 'Associated Part', 'Revision', 'RPN Max', 'Status', 'Actions']">
         @forelse($pfmeas as $pfmea)
             @php
                 $latestRev = $pfmea->revisions?->last();
+                $maxRpn = $pfmea->revisions?->max('rpn');
+                $rpnColor = $maxRpn > 100 ? 'text-rose-400 font-bold' : ($maxRpn > 50 ? 'text-amber-400 font-semibold' : ($maxRpn > 0 ? 'text-emerald-400 font-medium' : 'text-slate-500 font-normal'));
             @endphp
             <tr class="hover:bg-slate-700/30 transition-colors">
                 <td class="px-6 py-4 text-sm font-semibold text-slate-100">
@@ -42,6 +44,9 @@
                 <td class="px-6 py-4 text-sm text-slate-300 font-mono">
                     {{ $latestRev ? $latestRev->revision : 'A.1' }}
                 </td>
+                <td class="px-6 py-4 text-sm font-mono {{ $rpnColor }}">
+                    {{ $maxRpn ? $maxRpn : '—' }}
+                </td>
                 <td class="px-6 py-4 text-sm">
                     @php $pfmeaStatus = is_object($pfmea->status) ? $pfmea->status->value : ($pfmea->status ?? ''); @endphp
                     @if($pfmeaStatus === 'active' || $pfmeaStatus === 'approved')
@@ -60,7 +65,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-6 py-8 text-center text-slate-400">
+                <td colspan="6" class="px-6 py-8 text-center text-slate-400">
                     <x-empty-state 
                         title="No PFMEAs Created" 
                         message="Create a Process FMEA to analyze manufacturing risks."

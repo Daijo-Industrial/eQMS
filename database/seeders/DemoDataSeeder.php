@@ -539,7 +539,7 @@ class DemoDataSeeder extends Seeder
         );
 
         $ppap = PpapPackage::updateOrCreate(
-            ['part_id' => $part1->id, 'supplier_id' => $supplier1->id],
+            ['part_id' => $part1->id],
             [
                 'level' => 3,
                 'status' => 'review_required',

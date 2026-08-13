@@ -22,7 +22,7 @@ class PfmeaController extends Controller
 
     public function index()
     {
-        $pfmeas = Pfmea::with('part')->paginate(15);
+        $pfmeas = Pfmea::with(['part', 'revisions'])->paginate(15);
         return view('pfmea.index', compact('pfmeas'));
     }
 
@@ -34,7 +34,11 @@ class PfmeaController extends Controller
 
     public function store(StorePfmeaRequest $request)
     {
-        $pfmea = Pfmea::create($request->validated());
+        $data = $request->validated();
+        $data['number'] = 'PFMEA-TEMP';
+
+        $pfmea = Pfmea::create($data);
+        $pfmea->update(['number' => 'PFMEA-' . str_pad($pfmea->id, 4, '0', STR_PAD_LEFT)]);
         
         $this->auditService->log('created', 'Pfmea', $pfmea->id, $request->revision, 'PFMEA created');
 
@@ -84,12 +88,33 @@ class PfmeaController extends Controller
     {
         $data = $request->validate([
             'revision' => 'required|string|max:10',
-            'changes' => 'required|string',
+            'failure_mode' => 'nullable|string',
+            'cause' => 'nullable|string',
+            'effect' => 'nullable|string',
+            'severity' => 'required|integer|min:1|max:10',
+            'occurrence' => 'required|integer|min:1|max:10',
+            'detection' => 'required|integer|min:1|max:10',
+            'recommended_actions' => 'nullable|string',
+            'changes' => 'nullable|string',
         ]);
         
+        $s = (int)$request->input('severity', 1);
+        $o = (int)$request->input('occurrence', 1);
+        $d = (int)$request->input('detection', 1);
+        $rpn = $s * $o * $d;
+
         $pfmea->revisions()->create([
             'revision' => $data['revision'],
-            'recommended_actions' => $data['changes'],
+            'severity' => $s,
+            'occurrence' => $o,
+            'detection' => $d,
+            'rpn' => $rpn,
+            'content' => [
+                'failure_mode' => $request->input('failure_mode') ?? 'Process Risk Analysis',
+                'cause' => $request->input('cause') ?? '',
+                'effect' => $request->input('effect') ?? '',
+            ],
+            'recommended_actions' => $request->input('recommended_actions') ?? $request->input('changes') ?? 'Initial process risk evaluation',
             'reviewed_by' => auth()->id(),
             'status' => 'draft',
             'approval_state' => 'pending'
@@ -97,9 +122,9 @@ class PfmeaController extends Controller
 
         $pfmea->update(['status' => 'review_required']);
         
-        $this->auditService->log('revision_added', 'Pfmea', $pfmea->id, $data['revision'], 'PFMEA revision added: ' . $data['changes']);
+        $this->auditService->log('revision_added', 'Pfmea', $pfmea->id, $data['revision'], 'PFMEA revision added with RPN: ' . $rpn);
         $this->workflowEngine->trigger('Pfmea', 'updated', $pfmea);
 
-        return redirect()->route('pfmea.show', $pfmea)->with('success', 'Revision added.');
+        return redirect()->route('pfmea.show', $pfmea)->with('success', 'PFMEA Risk Revision added with RPN score ' . $rpn . '.');
     }
 }

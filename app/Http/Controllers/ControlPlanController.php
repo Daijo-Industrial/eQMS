@@ -72,4 +72,34 @@ class ControlPlanController extends Controller
         $controlPlan->delete();
         return redirect()->route('control-plans.index')->with('success', 'Control Plan deleted.');
     }
+
+    public function addItem(Request $request, ControlPlan $controlPlan)
+    {
+        $request->validate([
+            'operation' => 'required|string',
+            'characteristic' => 'required|string',
+            'specification' => 'nullable|string',
+            'method' => 'nullable|string',
+            'frequency' => 'nullable|string',
+            'control_method' => 'nullable|string',
+            'reaction_plan' => 'nullable|string',
+        ]);
+
+        $rows = is_array($controlPlan->content) ? $controlPlan->content : json_decode($controlPlan->content ?? '[]', true);
+        $rows[] = [
+            'operation' => $request->input('operation'),
+            'characteristic' => $request->input('characteristic'),
+            'specification' => $request->input('specification'),
+            'method' => $request->input('method'),
+            'frequency' => $request->input('frequency'),
+            'control_method' => $request->input('control_method'),
+            'reaction_plan' => $request->input('reaction_plan'),
+        ];
+
+        $controlPlan->update(['content' => $rows]);
+
+        $this->auditService->log('updated', 'ControlPlan', $controlPlan->id, $controlPlan->revision, 'Control Plan item added');
+
+        return redirect()->route('control-plans.show', $controlPlan)->with('success', 'Control Plan item added successfully.');
+    }
 }

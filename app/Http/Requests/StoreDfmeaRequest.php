@@ -15,8 +15,18 @@ class StoreDfmeaRequest extends FormRequest
     {
         return [
             'part_id' => 'required|exists:parts,id',
-            'title' => 'required|string|max:255',
-            'revision' => 'required|string|max:10',
+            'number' => 'nullable|string|max:100',
+            'title' => 'nullable|string|max:255',
+            'revision' => 'nullable|string|max:10',
+            'drawing_id' => 'nullable|exists:drawings,id',
+            'description' => 'nullable|string',
+            'failure_mode' => 'nullable|string',
+            'cause' => 'nullable|string',
+            'effect' => 'nullable|string',
+            'severity' => 'nullable|integer|min:1|max:10',
+            'occurrence' => 'nullable|integer|min:1|max:10',
+            'detection' => 'nullable|integer|min:1|max:10',
+            'recommended_actions' => 'nullable|string',
         ];
     }
 }

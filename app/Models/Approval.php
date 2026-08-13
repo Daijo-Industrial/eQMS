@@ -23,9 +23,11 @@ class Approval extends Model
     protected $fillable = [
         'approvable_type',
         'approvable_id',
+        'title',
         'requested_by',
         'assigned_to',
         'status',
+        'decided_at',
         'comments'
     ];
 

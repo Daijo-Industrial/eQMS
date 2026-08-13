@@ -18,16 +18,7 @@
                 <option value="">Select Part</option>
                 @foreach($parts as $part)
                     <option value="{{ $part->id }}" {{ old('part_id', request('part_id')) == $part->id ? 'selected' : '' }}>
-                        {{ $part->part_number }} - {{ $part->name }} ({{ is_object($part->status) ? $part->status->label() : ucfirst($part->status) }})
-                    </option>
-                @endforeach
-            </x-select>
-            
-            <x-select id="supplier_id" name="supplier_id" label="Assigned Supplier" required>
-                <option value="">Select Supplier</option>
-                @foreach($suppliers as $supplier)
-                    <option value="{{ $supplier->id }}" {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
-                        {{ $supplier->code }} - {{ $supplier->name }}
+                        {{ $part->part_number }} - {{ $part->name }} ({{ $part->supplier->name ?? 'Internal Manufacturing' }})
                     </option>
                 @endforeach
             </x-select>

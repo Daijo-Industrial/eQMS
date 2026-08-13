@@ -68,9 +68,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('pfmea/{pfmea}/revisions', [PfmeaController::class, 'storeRevision'])->name('pfmea.revisions.store');
         
         Route::resource('process-flows', ProcessFlowController::class);
+        Route::post('process-flows/{processFlow}/steps', [ProcessFlowController::class, 'addStep'])->name('process-flows.steps.store');
+        
         Route::resource('control-plans', ControlPlanController::class);
+        Route::post('control-plans/{controlPlan}/items', [ControlPlanController::class, 'addItem'])->name('control-plans.items.store');
         
         Route::resource('work-instructions', WorkInstructionController::class);
+        Route::post('work-instructions/{workInstruction}/steps', [WorkInstructionController::class, 'addStep'])->name('work-instructions.steps.store');
         Route::post('work-instructions/{work_instruction}/lock', [WorkInstructionController::class, 'lock'])->name('work-instructions.lock');
         Route::post('work-instructions/{work_instruction}/unlock', [WorkInstructionController::class, 'unlock'])->name('work-instructions.unlock');
     });
@@ -79,7 +83,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('role:admin,quality_engineer,supplier,engineering')->group(function () {
         Route::resource('ppap', PpapPackageController::class);
         Route::get('ppap/{ppap}/elements', [PpapPackageController::class, 'manageElements'])->name('ppap.elements');
+        Route::get('ppap/elements/{element}/preview', [PpapPackageController::class, 'previewElementFile'])->name('ppap.elements.preview');
+        Route::get('ppap/element-files/{file}/preview', [PpapPackageController::class, 'previewVaultAttachmentFile'])->name('ppap.element-files.preview');
         Route::put('ppap/{ppap}/elements/{element}', [PpapPackageController::class, 'updateElement'])->name('ppap.elements.update');
+        Route::delete('ppap/element-files/{file}', [PpapPackageController::class, 'deleteElementFile'])->name('ppap.element-files.destroy');
+        Route::post('ppap/{ppap}/batch-vault', [PpapPackageController::class, 'batchVaultElements'])->name('ppap.batch-vault');
         Route::post('ppap/{ppap}/submit', [PpapPackageController::class, 'submitPackage'])->name('ppap.submit');
         
         Route::resource('supplier-submissions', SupplierSubmissionController::class);

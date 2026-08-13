@@ -22,18 +22,27 @@ class DfmeaController extends Controller
 
     public function index()
     {
-        $dfmeas = Dfmea::with('part')->paginate(15);
+        $dfmeas = Dfmea::with(['part', 'revisions'])->paginate(15);
         return view('dfmea.index', compact('dfmeas'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->with(['dfmeas.revisions'])->get();
+        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->with(['dfmeas.revisions', 'drawings'])->get();
 
         $partsMetadata = [];
         foreach ($parts as $part) {
             $existingDfmea = $part->dfmeas->first();
             $latestRev = $existingDfmea?->revisions?->last();
+
+            $drawingsList = $part->drawings->map(function($d) {
+                return [
+                    'id' => $d->id,
+                    'drawing_number' => $d->drawing_number,
+                    'title' => $d->title,
+                    'revision' => $d->revision ?? 'A.1',
+                ];
+            })->values()->toArray();
 
             $partsMetadata[$part->id] = [
                 'id' => $part->id,
@@ -44,19 +53,44 @@ class DfmeaController extends Controller
                 'existing_dfmea_id' => $existingDfmea?->id,
                 'existing_dfmea_code' => $existingDfmea ? ($existingDfmea->document_number ?? ('DFMEA-' . str_pad($existingDfmea->id, 4, '0', STR_PAD_LEFT))) : null,
                 'existing_dfmea_rev' => $latestRev?->revision ?? 'A.1',
+                'drawings' => $drawingsList,
             ];
         }
 
-        return view('dfmea.create', compact('parts', 'partsMetadata'));
+        $selectedPartId = $request->query('part_id');
+        $selectedPart = $selectedPartId ? $parts->firstWhere('id', $selectedPartId) : null;
+        $defaultNumber = $selectedPart ? "DFMEA-{$selectedPart->part_number}" : '';
+        $defaultTitle = $selectedPart ? "DFMEA: {$selectedPart->name} ({$selectedPart->part_number})" : '';
+        $defaultDescription = $selectedPart ? "Design Failure Mode and Effects Analysis (DFMEA) for Part {$selectedPart->part_number}" : '';
+        $defaultRevision = 'A.1';
+
+        return view('dfmea.create', compact('parts', 'partsMetadata', 'selectedPartId', 'defaultNumber', 'defaultTitle', 'defaultDescription', 'defaultRevision'));
     }
 
     public function store(StoreDfmeaRequest $request)
     {
-        $dfmea = Dfmea::create($request->validated());
+        $part = Part::findOrFail($request->part_id);
         
-        $this->auditService->log('created', 'Dfmea', $dfmea->id, $request->revision, 'DFMEA created');
+        $number = $request->input('number') ?: "DFMEA-{$part->part_number}";
+        $title = $request->input('title') ?: "DFMEA: {$part->name} ({$part->part_number})";
+        $revision = $request->input('revision') ?: "A.1";
+        $description = $request->input('description') ?: "Design Failure Mode and Effects Analysis (DFMEA) for Part {$part->part_number}";
+        $drawingId = $request->input('drawing_id') ?: ($part->drawings->first()?->id);
 
-        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA created.');
+        $dfmea = Dfmea::create([
+            'part_id' => $part->id,
+            'drawing_id' => $drawingId,
+            'number' => $number,
+            'title' => $title,
+            'description' => $description,
+            'revision' => $revision,
+            'owner_id' => auth()->id(),
+            'status' => 'draft',
+        ]);
+
+        $this->auditService->log('created', 'Dfmea', $dfmea->id, $revision, 'DFMEA created');
+
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA created successfully.');
     }
 
     public function show(Dfmea $dfmea)
@@ -83,8 +117,14 @@ class DfmeaController extends Controller
 
     public function update(Request $request, Dfmea $dfmea)
     {
-        $dfmea->update($request->validate(['title' => 'required|string']));
-        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA updated.');
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'number' => 'nullable|string|max:100',
+            'description' => 'nullable|string',
+        ]);
+
+        $dfmea->update($data);
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA updated successfully.');
     }
 
     public function destroy(Dfmea $dfmea)
@@ -102,12 +142,33 @@ class DfmeaController extends Controller
     {
         $data = $request->validate([
             'revision' => 'required|string|max:10',
-            'changes' => 'required|string',
+            'failure_mode' => 'nullable|string',
+            'cause' => 'nullable|string',
+            'effect' => 'nullable|string',
+            'severity' => 'required|integer|min:1|max:10',
+            'occurrence' => 'required|integer|min:1|max:10',
+            'detection' => 'required|integer|min:1|max:10',
+            'recommended_actions' => 'nullable|string',
+            'changes' => 'nullable|string',
         ]);
         
+        $s = (int)$request->input('severity', 1);
+        $o = (int)$request->input('occurrence', 1);
+        $d = (int)$request->input('detection', 1);
+        $rpn = $s * $o * $d;
+
         $dfmea->revisions()->create([
             'revision' => $data['revision'],
-            'recommended_actions' => $data['changes'],
+            'severity' => $s,
+            'occurrence' => $o,
+            'detection' => $d,
+            'rpn' => $rpn,
+            'content' => [
+                'failure_mode' => $request->input('failure_mode') ?? 'Design Risk Analysis',
+                'cause' => $request->input('cause') ?? '',
+                'effect' => $request->input('effect') ?? '',
+            ],
+            'recommended_actions' => $request->input('recommended_actions') ?? $request->input('changes') ?? 'Initial design risk evaluation',
             'reviewed_by' => auth()->id(),
             'status' => 'draft',
             'approval_state' => 'pending'
@@ -115,9 +176,9 @@ class DfmeaController extends Controller
 
         $dfmea->update(['status' => 'review_required']);
         
-        $this->auditService->log('revision_added', 'Dfmea', $dfmea->id, $data['revision'], 'DFMEA revision added: ' . $data['changes']);
+        $this->auditService->log('revision_added', 'Dfmea', $dfmea->id, $data['revision'], 'DFMEA revision added with RPN: ' . $rpn);
         $this->workflowEngine->trigger('Dfmea', 'updated', $dfmea);
 
-        return redirect()->route('dfmea.show', $dfmea)->with('success', 'Revision added.');
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA Risk Revision added with RPN score ' . $rpn . '.');
     }
 }

@@ -19,6 +19,8 @@
         @forelse($dfmeas as $dfmea)
             @php
                 $latestRev = $dfmea->revisions?->last();
+                $maxRpn = $dfmea->revisions?->max('rpn');
+                $rpnColor = $maxRpn > 100 ? 'text-rose-400 font-bold' : ($maxRpn > 50 ? 'text-amber-400 font-semibold' : ($maxRpn > 0 ? 'text-emerald-400 font-medium' : 'text-slate-500 font-normal'));
             @endphp
             <tr class="hover:bg-slate-700/30 transition-colors">
                 <td class="px-6 py-4 text-sm font-semibold text-slate-100">
@@ -42,8 +44,8 @@
                 <td class="px-6 py-4 text-sm text-slate-300 font-mono">
                     {{ $latestRev ? $latestRev->revision : 'A.1' }}
                 </td>
-                <td class="px-6 py-4 text-sm font-bold text-amber-400">
-                    {{ $dfmea->rpn_max ?? 120 }}
+                <td class="px-6 py-4 text-sm font-mono {{ $rpnColor }}">
+                    {{ $maxRpn ? $maxRpn : '—' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
                     @php $dfmeaStatus = is_object($dfmea->status) ? $dfmea->status->value : ($dfmea->status ?? ''); @endphp

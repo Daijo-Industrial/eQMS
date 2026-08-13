@@ -74,4 +74,30 @@ class ProcessFlowController extends Controller
         $processFlow->delete();
         return redirect()->route('process-flows.index')->with('success', 'Process Flow deleted.');
     }
+
+    public function addStep(Request $request, ProcessFlow $processFlow)
+    {
+        $request->validate([
+            'step_number' => 'required|string',
+            'operation_name' => 'required|string',
+            'operation_type' => 'required|string',
+            'workstation' => 'nullable|string',
+            'description' => 'nullable|string',
+        ]);
+
+        $steps = is_array($processFlow->content) ? $processFlow->content : json_decode($processFlow->content ?? '[]', true);
+        $steps[] = [
+            'step_number' => $request->input('step_number'),
+            'operation_name' => $request->input('operation_name'),
+            'operation_type' => $request->input('operation_type'),
+            'workstation' => $request->input('workstation'),
+            'description' => $request->input('description'),
+        ];
+
+        $processFlow->update(['content' => $steps]);
+
+        $this->auditService->log('updated', 'ProcessFlow', $processFlow->id, $processFlow->revision, 'Process Flow operation step added');
+
+        return redirect()->route('process-flows.show', $processFlow)->with('success', 'Operation step added successfully.');
+    }
 }

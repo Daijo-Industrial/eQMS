@@ -32,6 +32,8 @@ class FileAttachment extends Model
         'uploaded_by',
         'file_name',
         'file_path',
+        'original_name',
+        'stored_path',
         'mime_type',
         'size'
     ];

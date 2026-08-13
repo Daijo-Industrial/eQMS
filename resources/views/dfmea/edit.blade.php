@@ -15,9 +15,22 @@
             @csrf
             @method('PUT')
 
-            <x-input id="title" name="title" label="DFMEA Title" value="{{ old('title', $dfmea->title) }}" required />
+            <div>
+                <label for="number" class="block text-sm font-medium text-slate-300 mb-1">DFMEA Document #</label>
+                <x-input id="number" name="number" value="{{ old('number', $dfmea->number ?? ('DFMEA-' . str_pad($dfmea->id, 4, '0', STR_PAD_LEFT))) }}" class="w-full font-mono" />
+            </div>
 
-            <div class="pt-4 flex justify-end space-x-3">
+            <div>
+                <label for="title" class="block text-sm font-medium text-slate-300 mb-1">DFMEA Title / Subject</label>
+                <x-input id="title" name="title" value="{{ old('title', $dfmea->title) }}" required class="w-full" />
+            </div>
+
+            <div>
+                <label for="description" class="block text-sm font-medium text-slate-300 mb-1">Description &amp; Scope</label>
+                <textarea id="description" name="description" rows="3" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm">{{ old('description', $dfmea->description) }}</textarea>
+            </div>
+
+            <div class="pt-4 flex justify-end space-x-3 border-t border-slate-800">
                 <a href="{{ route('dfmea.show', $dfmea) }}">
                     <x-button variant="secondary" type="button">Cancel</x-button>
                 </a>

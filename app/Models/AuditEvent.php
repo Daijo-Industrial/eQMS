@@ -27,6 +27,8 @@ class AuditEvent extends Model
         'entity_type',
         'entity_id',
         'revision',
+        'reason',
+        'change_order_id',
         'metadata',
         'ip_address'
     ];

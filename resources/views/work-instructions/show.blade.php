@@ -9,12 +9,10 @@
     </x-slot:breadcrumbs>
     <x-slot:actions>
         <div class="flex space-x-2">
-            @if($workInstruction->locked)
-                <form action="{{ route('work-instructions.unlock', $workInstruction) }}" method="POST">
-                    @csrf
-                    <x-button variant="secondary" type="submit">Unlock Instruction</x-button>
-                </form>
-            @else
+            @if(!$workInstruction->locked)
+                <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'add-sop-modal')">
+                    + Add SOP Step
+                </x-button>
                 <form action="{{ route('work-instructions.lock', $workInstruction) }}" method="POST">
                     @csrf
                     <x-button variant="secondary" type="submit">Lock Instruction</x-button>
@@ -22,6 +20,11 @@
                 <a href="{{ route('work-instructions.edit', $workInstruction) }}">
                     <x-button variant="primary">Edit Instruction</x-button>
                 </a>
+            @else
+                <form action="{{ route('work-instructions.unlock', $workInstruction) }}" method="POST">
+                    @csrf
+                    <x-button variant="secondary" type="submit">Unlock Instruction</x-button>
+                </form>
             @endif
         </div>
     </x-slot:actions>
@@ -34,7 +37,7 @@
 <x-rejection-banner :approvable="$workInstruction" />
 
 <div class="space-y-6">
-    <x-card header="Work Instruction Overview & Traceability">
+    <x-card header="Work Instruction Overview &amp; Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div>
                 <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Part Number</dt>
@@ -61,33 +64,97 @@
                 <dd class="mt-1 text-sm font-semibold font-mono text-slate-100">{{ $workInstruction->revision }}</dd>
             </div>
             <div>
-                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Shopfloor Status</dt>
+                <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Shopfloor Lock State</dt>
                 <dd class="mt-1 text-sm">
                     @if($workInstruction->locked)
-                        <x-badge type="danger">Locked (Shopfloor Blocked)</x-badge>
+                        <x-badge type="danger">Locked (Shopfloor Safe)</x-badge>
                     @else
-                        <x-badge :type="is_object($workInstruction->status) ? $workInstruction->status->badgeType() : 'success'">
-                            {{ is_object($workInstruction->status) ? $workInstruction->status->label() : ucfirst($workInstruction->status) }}
-                        </x-badge>
+                        <x-badge type="success">Unlocked (Authoring Mode)</x-badge>
                     @endif
                 </dd>
             </div>
         </dl>
-
-        @if($workInstruction->locked && $workInstruction->locked_reason)
-            <div class="mt-4 p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-300 text-xs flex items-center gap-2">
-                <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                <span><strong>Lock Reason:</strong> {{ $workInstruction->locked_reason }}</span>
-            </div>
-        @endif
     </x-card>
 
-    <x-card header="Operator Work Instructions & Procedures">
-        <div class="bg-slate-900 border border-slate-700/50 rounded-xl p-6 text-slate-200 text-sm whitespace-pre-line leading-relaxed font-mono">
-            {{ $workInstruction->content }}
-        </div>
+    <x-card header="Standard Operating Procedure (SOP) Steps">
+        <x-slot:action>
+            @if(!$workInstruction->locked)
+                <x-button variant="secondary" class="text-xs" x-data x-on:click="$dispatch('open-modal', 'add-sop-modal')">
+                    + Add SOP Step
+                </x-button>
+            @endif
+        </x-slot:action>
+
+        <x-data-table :headers="['Step #', 'Task Title', 'Procedure Instructions', 'Safety & PPE', 'Quality Check Method']">
+            @php
+                $rawContent = $workInstruction->content;
+                $sopSteps = is_array($rawContent) ? $rawContent : json_decode($rawContent ?? '[]', true);
+            @endphp
+            @if(is_array($sopSteps) && count($sopSteps) > 0 && isset($sopSteps[0]['step_number']))
+                @foreach($sopSteps as $step)
+                    <tr>
+                        <td class="px-6 py-4 text-sm font-mono font-bold text-rose-400">{{ $step['step_number'] ?? '—' }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-100 font-medium">{{ $step['title'] ?? '—' }}</td>
+                        <td class="px-6 py-4 text-sm text-slate-300 whitespace-pre-line max-w-sm">{{ $step['procedure'] ?? '—' }}</td>
+                        <td class="px-6 py-4 text-sm text-amber-300 text-xs">{{ $step['safety_notes'] ?? 'Standard Safety Gloves & Glasses' }}</td>
+                        <td class="px-6 py-4 text-sm text-emerald-300 text-xs font-mono">{{ $step['quality_check'] ?? 'Visual Inspection' }}</td>
+                    </tr>
+                @endforeach
+            @else
+                <tr>
+                    <td colspan="5" class="px-6 py-6 text-slate-200 text-sm whitespace-pre-line">
+                        @if(is_string($rawContent) && !empty($rawContent))
+                            {{ $rawContent }}
+                        @else
+                            <div class="text-center text-slate-400">
+                                No SOP steps configured yet. Click <strong>+ Add SOP Step</strong> to build operator instructions.
+                            </div>
+                        @endif
+                    </td>
+                </tr>
+            @endif
+        </x-data-table>
     </x-card>
 </div>
+
+<!-- Add SOP Step Modal -->
+@if(!$workInstruction->locked)
+<x-modal name="add-sop-modal" title="Add Shopfloor SOP Step">
+    <form action="{{ route('work-instructions.steps.store', $workInstruction) }}" method="POST" class="p-6 space-y-4">
+        @csrf
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="step_number" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Step Number *</label>
+                <x-input id="step_number" name="step_number" required placeholder="e.g. Step 01" class="w-full" />
+            </div>
+            <div>
+                <label for="title" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Task Title *</label>
+                <x-input id="title" name="title" required placeholder="e.g. Inspect Part Dimensions & Deburr Edge" class="w-full" />
+            </div>
+        </div>
+
+        <div>
+            <label for="procedure" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Detailed Procedure Instructions *</label>
+            <textarea id="procedure" name="procedure" rows="3" required placeholder="1. Position part on fixture...\n2. Check inner bore using plug gage..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="safety_notes" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Safety &amp; PPE Precautions</label>
+                <x-input id="safety_notes" name="safety_notes" placeholder="e.g. Wear cut-resistant gloves & safety glasses" class="w-full" />
+            </div>
+            <div>
+                <label for="quality_check" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Quality Check / Gage Method</label>
+                <x-input id="quality_check" name="quality_check" placeholder="e.g. Air Plug Gage 50.00mm (Pass/Fail)" class="w-full" />
+            </div>
+        </div>
+
+        <div class="pt-4 flex justify-end space-x-3 border-t border-slate-700">
+            <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'add-sop-modal')">Cancel</x-button>
+            <x-button type="submit" variant="primary">Save SOP Step</x-button>
+        </div>
+    </form>
+</x-modal>
+@endif
 @endsection

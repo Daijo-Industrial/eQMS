@@ -8,9 +8,14 @@
         <x-breadcrumbs :links="['Control Plans' => route('control-plans.index'), $controlPlan->title => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        <a href="{{ route('control-plans.edit', $controlPlan) }}">
-            <x-button variant="primary">Edit Control Plan</x-button>
-        </a>
+        <div class="flex items-center space-x-2">
+            <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'add-item-modal')">
+                + Add Control Item
+            </x-button>
+            <a href="{{ route('control-plans.edit', $controlPlan) }}">
+                <x-button variant="primary">Edit Control Plan</x-button>
+            </a>
+        </div>
     </x-slot:actions>
 </x-page-header>
 
@@ -21,7 +26,7 @@
 <x-rejection-banner :approvable="$controlPlan" />
 
 <div class="space-y-6">
-    <x-card header="Control Plan Information & APQP Traceability">
+    <x-card header="Control Plan Information &amp; APQP Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div>
                 <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Part Number</dt>
@@ -82,7 +87,13 @@
         </dl>
     </x-card>
 
-    <x-card header="Process Characteristics & Control Methods">
+    <x-card header="Process Characteristics &amp; Control Methods">
+        <x-slot:action>
+            <x-button variant="secondary" class="text-xs" x-data x-on:click="$dispatch('open-modal', 'add-item-modal')">
+                + Add Item
+            </x-button>
+        </x-slot:action>
+
         <x-data-table :headers="['Operation', 'Characteristic', 'Specification / Tolerance', 'Evaluation Method', 'Sample Freq.', 'Control Method', 'Reaction Plan']">
             @php
                 $rows = is_array($controlPlan->content) ? $controlPlan->content : json_decode($controlPlan->content ?? '[]', true);
@@ -100,7 +111,7 @@
             @empty
                 <tr>
                     <td colspan="7" class="px-6 py-8 text-center text-slate-400">
-                        No control plan items configured yet.
+                        No control plan items configured yet. Click <strong>+ Add Control Item</strong> to configure operation inspection controls.
                     </td>
                 </tr>
             @endforelse
@@ -140,4 +151,54 @@
         </x-data-table>
     </x-card>
 </div>
+
+<!-- Add Control Item Modal -->
+<x-modal name="add-item-modal" title="Add Control Plan Line Item">
+    <form action="{{ route('control-plans.items.store', $controlPlan) }}" method="POST" class="p-6 space-y-4">
+        @csrf
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="operation" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Operation Step *</label>
+                <x-input id="operation" name="operation" required placeholder="e.g. Op 010 Stamping" class="w-full" />
+            </div>
+            <div>
+                <label for="characteristic" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Characteristic (KPC/KCC) *</label>
+                <x-input id="characteristic" name="characteristic" required placeholder="e.g. Bore Diameter / Surface Finish" class="w-full" />
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="specification" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Specification / Tolerance</label>
+                <x-input id="specification" name="specification" placeholder="e.g. 50.00 ± 0.05 mm" class="w-full" />
+            </div>
+            <div>
+                <label for="method" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Evaluation / Measurement Gage</label>
+                <x-input id="method" name="method" placeholder="e.g. Air Plug Gage / Optical CMM" class="w-full" />
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label for="frequency" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Sample Size &amp; Frequency</label>
+                <x-input id="frequency" name="frequency" placeholder="e.g. 5 parts every 2 hours" class="w-full" />
+            </div>
+            <div>
+                <label for="control_method" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Control Method</label>
+                <x-input id="control_method" name="control_method" placeholder="e.g. X-bar & R Chart / Poka-Yoke Sensor" class="w-full" />
+            </div>
+        </div>
+
+        <div>
+            <label for="reaction_plan" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Reaction Plan (Out of Spec Action)</label>
+            <textarea id="reaction_plan" name="reaction_plan" rows="2" placeholder="e.g. Quarantine lot, notify Quality Lead, adjust machine offset." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <div class="pt-4 flex justify-end space-x-3 border-t border-slate-700">
+            <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'add-item-modal')">Cancel</x-button>
+            <x-button type="submit" variant="primary">Save Control Item</x-button>
+        </div>
+    </form>
+</x-modal>
 @endsection
