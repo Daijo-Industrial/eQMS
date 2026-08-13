@@ -66,7 +66,7 @@ class DfmeaApprovalWorkflowTest extends TestCase
         $this->assertEquals('pending_approval', is_object($dfmea->status) ? $dfmea->status->value : (string) $dfmea->status);
 
         // Check approval record exists in central queue
-        $approval = Approval::where('approvable_type', get_class($dfmea))->where('approvable_id', $dfmea->id)->first();
+        $approval = Approval::where('approvable_id', $dfmea->id)->latest()->first();
         $this->assertNotNull($approval);
         $this->assertEquals('pending', $approval->status);
 
@@ -101,7 +101,8 @@ class DfmeaApprovalWorkflowTest extends TestCase
 
         $this->actingAs($this->engineer)->post(route('dfmea.request-approval', $dfmea));
 
-        $approval = Approval::where('approvable_type', get_class($dfmea))->where('approvable_id', $dfmea->id)->first();
+        $approval = Approval::where('approvable_id', $dfmea->id)->latest()->first();
+        $this->assertNotNull($approval);
         
         // Quality Lead Rejects with required reason
         $rejectResponse = $this->actingAs($this->qualityLead)->post(route('approvals.reject', $approval), [

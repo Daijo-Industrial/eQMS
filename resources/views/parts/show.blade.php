@@ -77,6 +77,28 @@
                     <dt class="text-sm font-medium text-slate-400">Owner</dt>
                     <dd class="mt-1 text-sm text-slate-300">{{ $part->owner->name ?? 'System / Unassigned' }}</dd>
                 </div>
+                @if($part->customer || $part->customer_part_number)
+                <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800 space-y-2">
+                    <div>
+                        <dt class="text-xs font-medium text-slate-400">OEM Customer Account</dt>
+                        <dd class="mt-0.5 text-sm font-semibold text-slate-200">
+                            @if($part->customer)
+                                <a href="{{ route('customers.show', $part->customer) }}" class="text-blue-400 hover:underline">
+                                    {{ $part->customer->name }} ({{ $part->customer->code }})
+                                </a>
+                            @else
+                                <span class="text-slate-500 italic">Unassigned</span>
+                            @endif
+                        </dd>
+                    </div>
+                    @if($part->customer_part_number)
+                    <div>
+                        <dt class="text-xs font-medium text-slate-400">Customer Part #</dt>
+                        <dd class="mt-0.5 text-sm font-mono text-cyan-400 font-bold">{{ $part->customer_part_number }}</dd>
+                    </div>
+                    @endif
+                </div>
+                @endif
                 @if($part->description)
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Description</dt>

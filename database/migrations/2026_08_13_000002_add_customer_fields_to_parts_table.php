@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (Schema::hasTable('parts') && !Schema::hasColumn('parts', 'customer_id')) {
+            Schema::table('parts', function (Blueprint $table) {
+                $table->foreignId('customer_id')->nullable()->after('supplier_id')->constrained('customers')->onDelete('set null');
+                $table->string('customer_part_number')->nullable()->after('customer_id');
+            });
+        }
+    }
+
+    public function down(): void
+    {
+        if (Schema::hasTable('parts') && Schema::hasColumn('parts', 'customer_id')) {
+            Schema::table('parts', function (Blueprint $table) {
+                $table->dropForeign(['customer_id']);
+                $table->dropColumn(['customer_id', 'customer_part_number']);
+            });
+        }
+    }
+};

@@ -28,14 +28,14 @@ class Part extends Model
         'revision',
         'owner_id',
         'supplier_id',
+        'customer_id',
+        'customer_part_number',
         'status',
         'effective_date'
     ];
 
     /**
      * The attributes that should be cast.
-     *
-     * @var array<string, string>
      */
     protected $casts = [
         'status' => \App\Enums\PartStatus::class,
@@ -56,6 +56,14 @@ class Part extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
+    }
+
+    /**
+     * Get the customer relation.
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     /**

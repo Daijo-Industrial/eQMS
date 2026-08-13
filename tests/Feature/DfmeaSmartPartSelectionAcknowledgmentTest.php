@@ -32,6 +32,6 @@ class DfmeaSmartPartSelectionAcknowledgmentTest extends TestCase
         $response->assertSee('PRT-ACK-001');
         $response->assertSee('has_active_dfmea');
         $response->assertSee('Existing Active DFMEA Detected');
-        $response->assertSee('New Product Development (NPD) Authoring');
+        $response->assertSee('PRT-NPD-002');
     }
 }

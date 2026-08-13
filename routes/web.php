@@ -95,9 +95,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('supplier-submissions/{submission}/status', [SupplierSubmissionController::class, 'updateStatus'])->name('supplier-submissions.status');
     });
 
-    // Supplier Master Directory Management (Internal Roles Only)
+    // Supplier & Customer Master Directory Management (Internal Roles Only)
     Route::middleware('role:admin,quality_engineer,engineering')->group(function () {
         Route::resource('suppliers', SupplierController::class);
+        Route::resource('customers', App\Http\Controllers\CustomerController::class);
+        Route::post('customers/{customer}/ppap-config', [App\Http\Controllers\CustomerController::class, 'updatePpapConfig'])->name('customers.ppap-config');
     });
     
     // Approvals

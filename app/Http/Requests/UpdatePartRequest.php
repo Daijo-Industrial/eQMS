@@ -20,6 +20,9 @@ class UpdatePartRequest extends FormRequest
             'description' => 'nullable|string',
             'revision' => 'sometimes|string|max:10',
             'status' => 'sometimes|in:draft,active,obsolete',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'customer_id' => 'nullable|exists:customers,id',
+            'customer_part_number' => 'nullable|string|max:100',
         ];
     }
 }

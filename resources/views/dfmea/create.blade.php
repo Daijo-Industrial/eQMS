@@ -71,7 +71,7 @@
             <template x-if="isCreationBlocked">
                 <div class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/50 text-rose-200 space-y-3 text-sm">
                     <div class="font-bold text-rose-300 flex items-center space-x-2">
-                        <span>Creation Blocked: Existing DFMEA Enforced</span>
+                        <span>Creation Blocked: Existing Active DFMEA Detected</span>
                     </div>
                     <p class="text-xs text-rose-200/90 leading-relaxed">
                         Part <strong class="text-rose-100" x-text="partsMap[selectedPartId].part_number"></strong> has only 1 blueprint drawing and already has an established DFMEA: 

@@ -31,29 +31,63 @@
             @csrf
             @method('PUT')
             
-            <x-input 
-                id="part_number" 
-                name="part_number" 
-                label="Part Number" 
-                value="{{ old('part_number', $part->part_number) }}" 
-                :error="$errors->first('part_number')" 
-                required 
-            />
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <x-input 
+                    id="part_number" 
+                    name="part_number" 
+                    label="Internal Part Number" 
+                    value="{{ old('part_number', $part->part_number) }}" 
+                    :error="$errors->first('part_number')" 
+                    required 
+                />
 
-            <x-input 
-                id="name" 
-                name="name" 
-                label="Part Name" 
-                value="{{ old('name', $part->name) }}" 
-                :error="$errors->first('name')" 
-                required 
-            />
+                <x-input 
+                    id="name" 
+                    name="name" 
+                    label="Part Name" 
+                    value="{{ old('name', $part->name) }}" 
+                    :error="$errors->first('name')" 
+                    required 
+                />
+            </div>
+
+            <!-- Customer & Supplier Relationships -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+                <div>
+                    <label for="supplier_id" class="block text-xs font-medium text-slate-300 mb-1">Assigned Vendor (Supplier)</label>
+                    <select id="supplier_id" name="supplier_id" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-xs">
+                        <option value="">Select Primary Supplier</option>
+                        @foreach($suppliers ?? [] as $sup)
+                            <option value="{{ $sup->id }}" {{ old('supplier_id', $part->supplier_id) == $sup->id ? 'selected' : '' }}>
+                                {{ $sup->name }} ({{ $sup->code }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="customer_id" class="block text-xs font-medium text-slate-300 mb-1">OEM Customer</label>
+                    <select id="customer_id" name="customer_id" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-xs">
+                        <option value="">Select OEM Customer</option>
+                        @foreach($customers ?? [] as $cust)
+                            <option value="{{ $cust->id }}" {{ old('customer_id', $part->customer_id) == $cust->id ? 'selected' : '' }}>
+                                {{ $cust->name }} ({{ $cust->code }})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="customer_part_number" class="block text-xs font-medium text-slate-300 mb-1">Customer Part #</label>
+                    <input type="text" id="customer_part_number" name="customer_part_number" value="{{ old('customer_part_number', $part->customer_part_number) }}" placeholder="e.g. FORD-W3001-B" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-xs font-mono" />
+                </div>
+            </div>
 
             <x-textarea 
                 id="description" 
                 name="description" 
                 label="Description" 
-                rows="4"
+                rows="3"
                 :error="$errors->first('description')"
             >{{ old('description', $part->description) }}</x-textarea>
             

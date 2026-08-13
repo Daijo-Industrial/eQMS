@@ -23,6 +23,9 @@ class StorePartRequest extends FormRequest
             'description' => 'nullable|string',
             'revision'    => 'required|string|max:10',
             'status'      => 'required|in:draft,active,obsolete',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'customer_id' => 'nullable|exists:customers,id',
+            'customer_part_number' => 'nullable|string|max:100',
         ];
     }
 

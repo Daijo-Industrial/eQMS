@@ -32,6 +32,7 @@ class PpapElement extends Model
         'reviewer_id',
         'approval_status',
         'status',
+        'requirement_type',
         'comments'
     ];
 

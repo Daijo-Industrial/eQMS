@@ -7,6 +7,8 @@ use App\Http\Requests\UpdatePartRequest;
 use App\Models\Approval;
 use App\Models\ChangeRequest;
 use App\Models\Part;
+use App\Models\Supplier;
+use App\Models\Customer;
 use App\Models\User;
 use App\Notifications\ApprovalRequestedNotification;
 use App\Services\ApprovalService;
@@ -43,7 +45,9 @@ class PartController extends Controller
 
     public function create()
     {
-        return view('parts.create');
+        $suppliers = Supplier::where('status', 'active')->get();
+        $customers = Customer::where('status', 'active')->get();
+        return view('parts.create', compact('suppliers', 'customers'));
     }
 
     public function store(StorePartRequest $request)
@@ -62,7 +66,7 @@ class PartController extends Controller
 
     public function show(Part $part)
     {
-        $part->load(['drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'characteristics']);
+        $part->load(['supplier', 'customer', 'drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'characteristics']);
 
         return view('parts.show', compact('part'));
     }
@@ -77,7 +81,10 @@ class PartController extends Controller
             return redirect()->route('parts.show', $part)->with('error', 'Released parts cannot be edited directly. Please submit an Engineering Change Request (ECR).');
         }
 
-        return view('parts.edit', compact('part'));
+        $suppliers = Supplier::all();
+        $customers = Customer::all();
+
+        return view('parts.edit', compact('part', 'suppliers', 'customers'));
     }
 
     public function update(UpdatePartRequest $request, Part $part)
