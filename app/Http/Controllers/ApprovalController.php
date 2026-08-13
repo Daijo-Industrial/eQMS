@@ -29,6 +29,8 @@ class ApprovalController extends Controller
             $approval->approvable->load(['part', 'revisions.characteristics', 'owner']);
         } elseif ($approval->approvable instanceof \App\Models\Part) {
             $approval->approvable->load(['drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'owner']);
+        } elseif ($approval->approvable instanceof \App\Models\Dfmea) {
+            $approval->approvable->load(['part', 'drawing', 'revisions.reviewedBy', 'owner']);
         } elseif ($approval->approvable instanceof \App\Models\ChangeRequest) {
             $approval->approvable->load(['user']);
         }

@@ -13,11 +13,16 @@ class DfmeaController extends Controller
 {
     protected AuditService $auditService;
     protected WorkflowEngine $workflowEngine;
+    protected \App\Services\ApprovalService $approvalService;
 
-    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
-    {
+    public function __construct(
+        AuditService $auditService, 
+        WorkflowEngine $workflowEngine,
+        \App\Services\ApprovalService $approvalService
+    ) {
         $this->auditService = $auditService;
         $this->workflowEngine = $workflowEngine;
+        $this->approvalService = $approvalService;
     }
 
     public function index()
@@ -186,5 +191,29 @@ class DfmeaController extends Controller
         $this->workflowEngine->trigger('Dfmea', 'updated', $dfmea);
 
         return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA Risk Revision added with RPN score ' . $rpn . '.');
+    }
+
+    public function requestApproval(Dfmea $dfmea)
+    {
+        $statusVal = is_object($dfmea->status) ? $dfmea->status->value : (string) $dfmea->status;
+        if (!in_array($statusVal, ['draft', 'review_required', 'rejected'])) {
+            return back()->with('error', 'Only draft, review-required, or rejected DFMEAs can be submitted for approval.');
+        }
+
+        if ($dfmea->revisions()->count() === 0) {
+            return back()->with('error', 'Cannot submit DFMEA for approval without at least one risk analysis revision.');
+        }
+
+        $approver = \App\Models\User::whereHas('roles', fn($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
+            ->where('id', '!=', auth()->id())
+            ->first() ?? auth()->user();
+
+        $dfmea->update(['status' => 'pending_approval']);
+        $dfmea->revisions()->latest()->first()?->update(['approval_state' => 'pending']);
+
+        $this->approvalService->requestApproval($dfmea, $approver, "DFMEA Approval: {$dfmea->document_number}");
+        $this->workflowEngine->trigger('Dfmea', 'submitted', $dfmea);
+
+        return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA successfully submitted for approval.');
     }
 }

@@ -270,6 +270,96 @@
             </div>
         </x-card>
 
+    @elseif($targetType === 'Dfmea' && $target)
+        {{-- ============================================================ --}}
+        {{-- DFMEA REVIEW CARD WITH RISK ANALYSIS REVISONS TABLE          --}}
+        {{-- ============================================================ --}}
+        <x-card header="Review Target: Design Risk Analysis (DFMEA)">
+            <x-slot:action>
+                <a href="{{ route('dfmea.show', $target) }}" target="_blank">
+                    <x-button variant="secondary" class="text-xs">
+                        Open Full DFMEA Page &rarr;
+                    </x-button>
+                </a>
+            </x-slot:action>
+
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">Document Control #</span>
+                        <p class="text-sm font-semibold text-slate-100 font-mono">{{ $target->document_number }}</p>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">DFMEA Title</span>
+                        <p class="text-sm font-semibold text-slate-200">{{ $target->title }}</p>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">Associated Part</span>
+                        <p class="text-sm text-slate-200">
+                            @if($target->part)
+                                <a href="{{ route('parts.show', $target->part) }}" class="text-blue-400 hover:underline">
+                                    {{ $target->part->part_number }} - {{ $target->part->name }}
+                                </a>
+                            @else
+                                <span class="text-slate-500 italic">None</span>
+                            @endif
+                        </p>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-medium uppercase tracking-wider">Max RPN Score</span>
+                        @php
+                            $maxRpn = $target->revisions?->max('rpn');
+                            $rpnColor = $maxRpn > 100 ? 'text-rose-400 font-bold' : ($maxRpn > 50 ? 'text-amber-400 font-semibold' : 'text-emerald-400 font-semibold');
+                        @endphp
+                        <p class="text-sm font-mono {{ $rpnColor }}">{{ $maxRpn ?: '—' }}</p>
+                    </div>
+                </div>
+
+                @if($target->revisions && $target->revisions->count() > 0)
+                    <div class="border-t border-slate-700/50 pt-4 space-y-3">
+                        <span class="text-xs text-slate-400 font-medium uppercase tracking-wider block">Design Risk Items Pending Approval</span>
+                        <div class="overflow-x-auto rounded-lg border border-slate-700/60">
+                            <table class="w-full text-left text-xs text-slate-200">
+                                <thead class="bg-slate-800/80 text-slate-400 uppercase font-semibold">
+                                    <tr>
+                                        <th class="px-3 py-2">Rev</th>
+                                        <th class="px-3 py-2">Failure Mode</th>
+                                        <th class="px-3 py-2">Cause</th>
+                                        <th class="px-3 py-2">Effect</th>
+                                        <th class="px-3 py-2 text-center">S</th>
+                                        <th class="px-3 py-2 text-center">O</th>
+                                        <th class="px-3 py-2 text-center">D</th>
+                                        <th class="px-3 py-2 text-center">RPN</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800">
+                                    @foreach($target->revisions as $rev)
+                                        @php
+                                            $c = $rev->content ?? [];
+                                            $fm = is_array($c) ? ($c['failure_mode'] ?? '—') : '—';
+                                            $cause = is_array($c) ? ($c['cause'] ?? '—') : '—';
+                                            $effect = is_array($c) ? ($c['effect'] ?? '—') : '—';
+                                            $rpnCol = $rev->rpn > 100 ? 'text-rose-400 font-bold' : ($rev->rpn > 50 ? 'text-amber-400 font-semibold' : 'text-emerald-400');
+                                        @endphp
+                                        <tr class="hover:bg-slate-800/40">
+                                            <td class="px-3 py-2 font-mono text-blue-400 font-semibold">{{ $rev->revision }}</td>
+                                            <td class="px-3 py-2 font-medium text-slate-100">{{ $fm }}</td>
+                                            <td class="px-3 py-2 text-slate-300">{{ $cause }}</td>
+                                            <td class="px-3 py-2 text-slate-300">{{ $effect }}</td>
+                                            <td class="px-3 py-2 text-center font-mono">{{ $rev->severity ?? '—' }}</td>
+                                            <td class="px-3 py-2 text-center font-mono">{{ $rev->occurrence ?? '—' }}</td>
+                                            <td class="px-3 py-2 text-center font-mono">{{ $rev->detection ?? '—' }}</td>
+                                            <td class="px-3 py-2 text-center font-mono {{ $rpnCol }}">{{ $rev->rpn ?? '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </x-card>
+
     @else
         <x-card header="Review Target Details">
             <p class="text-sm text-slate-300">

@@ -9,6 +9,13 @@
     </x-slot:breadcrumbs>
     <x-slot:actions>
         <div class="flex space-x-2">
+            @php $statusVal = is_object($dfmea->status) ? $dfmea->status->value : (string) $dfmea->status; @endphp
+            @if(in_array($statusVal, ['draft', 'review_required', 'rejected']) && $dfmea->revisions->count() > 0)
+                <form action="{{ route('dfmea.request-approval', $dfmea) }}" method="POST">
+                    @csrf
+                    <x-button variant="success" type="submit">Submit for Approval</x-button>
+                </form>
+            @endif
             <a href="{{ route('dfmea.edit', $dfmea) }}">
                 <x-button variant="secondary">Edit Details</x-button>
             </a>

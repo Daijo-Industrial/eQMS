@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('drawings/{drawing}/characteristics/{characteristic}', [App\Http\Controllers\DrawingCharacteristicController::class, 'destroy'])->name('drawings.characteristics.destroy');
         
         Route::resource('dfmea', DfmeaController::class);
+        Route::post('dfmea/{dfmea}/request-approval', [DfmeaController::class, 'requestApproval'])->name('dfmea.request-approval');
         Route::get('dfmea/{dfmea}/revisions/create', [DfmeaController::class, 'addRevision'])->name('dfmea.revisions.create');
         Route::post('dfmea/{dfmea}/revisions', [DfmeaController::class, 'storeRevision'])->name('dfmea.revisions.store');
         
