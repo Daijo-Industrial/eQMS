@@ -58,6 +58,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('dfmea/{dfmea}/revisions/create', [DfmeaController::class, 'addRevision'])->name('dfmea.revisions.create');
         Route::post('dfmea/{dfmea}/revisions', [DfmeaController::class, 'storeRevision'])->name('dfmea.revisions.store');
         
+        Route::get('change-requests/logbook', [ChangeRequestController::class, 'logbook'])->name('change-requests.logbook');
+        Route::post('change-requests/import-logbook', [ChangeRequestController::class, 'importLogbook'])->name('change-requests.import-logbook');
+        Route::get('change-requests/export-logbook', [ChangeRequestController::class, 'exportLogbook'])->name('change-requests.export-logbook');
         Route::resource('change-requests', ChangeRequestController::class);
         Route::post('change-requests/{change_request}/resolve', [ChangeRequestController::class, 'resolve'])->name('change-requests.resolve');
     });

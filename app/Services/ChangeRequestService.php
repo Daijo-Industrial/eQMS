@@ -31,6 +31,25 @@ class ChangeRequestService
             $data['affected_entity_id'] = $data['entity_id'];
         }
 
+        // Auto-assign cr_number if omitted
+        $data['cr_number'] = !empty($data['cr_number']) ? $data['cr_number'] : ChangeRequest::generateNextCrNumber();
+
+        // Auto-inherit customer_id from selected Part or Drawing
+        if (empty($data['customer_id']) && !empty($data['affected_entity_id'])) {
+            $entityType = $data['affected_entity_type'] ?? '';
+            if (str_contains($entityType, 'Part')) {
+                $part = \App\Models\Part::find($data['affected_entity_id']);
+                if ($part?->customer_id) {
+                    $data['customer_id'] = $part->customer_id;
+                }
+            } elseif (str_contains($entityType, 'Drawing')) {
+                $drawing = \App\Models\Drawing::with('part')->find($data['affected_entity_id']);
+                if ($drawing?->part?->customer_id) {
+                    $data['customer_id'] = $drawing->part->customer_id;
+                }
+            }
+        }
+
         $changeRequest = ChangeRequest::create($data);
 
         // Auto-populate change_request_impacts table

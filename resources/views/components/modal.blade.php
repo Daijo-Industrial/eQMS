@@ -1,13 +1,13 @@
-@props(['name', 'show' => false, 'maxWidth' => '2xl'])
+@props(['name', 'show' => false, 'maxWidth' => '2xl', 'title' => null])
 
 @php
-$maxWidth = [
+$maxWidthClass = [
     'sm' => 'sm:max-w-sm',
     'md' => 'sm:max-w-md',
     'lg' => 'sm:max-w-lg',
     'xl' => 'sm:max-w-xl',
     '2xl' => 'sm:max-w-2xl',
-][$maxWidth];
+][$maxWidth ?? '2xl'] ?? 'sm:max-w-2xl';
 @endphp
 
 <div x-data="{
@@ -39,12 +39,13 @@ $maxWidth = [
     x-on:keydown.tab.prevent="$event.shiftKey || nextFocusable().focus()"
     x-on:keydown.shift.tab.prevent="prevFocusable().focus()"
     x-show="show"
-    class="fixed inset-0 overflow-y-auto p-4 sm:p-6 z-50 flex items-center justify-center min-h-screen"
-    style="display: {{ $show ? 'flex' : 'none' }};"
+    class="fixed inset-0 z-50 overflow-y-auto"
+    style="display: {{ $show ? 'block' : 'none' }};"
 >
+    <!-- Background backdrop -->
     <div
         x-show="show"
-        class="fixed inset-0 transform transition-all"
+        class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"
         x-on:click="show = false"
         x-transition:enter="ease-out duration-300"
         x-transition:enter-start="opacity-0"
@@ -52,20 +53,32 @@ $maxWidth = [
         x-transition:leave="ease-in duration-200"
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
-    >
-        <div class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
-    </div>
+    ></div>
 
-    <div
-        x-show="show"
-        class="relative my-auto bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-2xl transform transition-all w-full {{ $maxWidth }} mx-auto z-10"
-        x-transition:enter="ease-out duration-300"
-        x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-        x-transition:leave="ease-in duration-200"
-        x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-        x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-    >
-        {{ $slot }}
+    <!-- Centering wrapper -->
+    <div class="fixed inset-0 z-50 flex min-h-screen items-center justify-center p-4 sm:p-6 text-center pointer-events-none">
+        <div
+            x-show="show"
+            class="pointer-events-auto relative w-full {{ $maxWidthClass }} mx-auto transform overflow-hidden rounded-xl bg-slate-800 border border-slate-700 text-left shadow-2xl transition-all"
+            x-transition:enter="ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+            x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave="ease-in duration-200"
+            x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+            x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+        >
+            @if($title)
+                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-700 bg-slate-800/80">
+                    <h3 class="text-sm font-semibold text-slate-100">{{ $title }}</h3>
+                    <button type="button" x-on:click="show = false" class="text-slate-400 hover:text-slate-200 transition-colors">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            @endif
+
+            {{ $slot }}
+        </div>
     </div>
 </div>

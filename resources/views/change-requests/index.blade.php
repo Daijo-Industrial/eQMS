@@ -8,9 +8,14 @@
         <x-breadcrumbs :links="['Change Requests' => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        <a href="{{ route('change-requests.create') }}">
-            <x-button variant="primary">New Change Request</x-button>
-        </a>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('change-requests.logbook') }}">
+                <x-button variant="secondary">ECN Logbook Matrix</x-button>
+            </a>
+            <a href="{{ route('change-requests.create') }}">
+                <x-button variant="primary">New Change Request</x-button>
+            </a>
+        </div>
     </x-slot:actions>
 </x-page-header>
 
@@ -19,10 +24,17 @@
         @forelse($changeRequests as $cr)
             <tr class="hover:bg-slate-700/30 transition-colors">
                 <td class="px-6 py-4 text-sm font-semibold text-slate-100">
-                    <a href="{{ route('change-requests.show', $cr) }}" class="text-blue-400 hover:underline block">
-                        {{ $cr->cr_number ?? 'CR-' . $cr->id }}
-                    </a>
-                    <span class="text-xs text-slate-400 font-normal truncate block max-w-xs" title="{{ $cr->title }}">
+                    <div class="flex items-center space-x-2">
+                        <a href="{{ route('change-requests.show', $cr) }}" class="text-blue-400 hover:underline font-mono font-bold">
+                            {{ $cr->cr_number ?? 'CR-' . $cr->id }}
+                        </a>
+                        @if($cr->category_4m)
+                            <span class="inline-block text-[10px] uppercase font-mono px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-slate-400">
+                                {{ $cr->category_4m }}
+                            </span>
+                        @endif
+                    </div>
+                    <span class="text-xs text-slate-300 font-normal truncate block max-w-xs mt-0.5" title="{{ $cr->title }}">
                         {{ $cr->title }}
                     </span>
                 </td>

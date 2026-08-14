@@ -63,11 +63,18 @@
                     Drawings
                 </x-nav-link>
 
-                <x-nav-link href="{{ route('change-requests.index') }}" :active="request()->routeIs('change-requests.*')">
+                <x-nav-link href="{{ route('change-requests.index') }}" :active="request()->routeIs('change-requests.index') || request()->routeIs('change-requests.show') || request()->routeIs('change-requests.create') || request()->routeIs('change-requests.edit')">
                     <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
                     </svg>
                     Change Requests
+                </x-nav-link>
+
+                <x-nav-link href="{{ route('change-requests.logbook') }}" :active="request()->routeIs('change-requests.logbook')">
+                    <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12h16.5m-16.5 3.75h16.5M3.75 19.5h16.5M5.625 4.5h12.75a1.875 1.875 0 010 3.75H5.625a1.875 1.875 0 010-3.75z" />
+                    </svg>
+                    ECN Logbook
                 </x-nav-link>
             @endif
 
