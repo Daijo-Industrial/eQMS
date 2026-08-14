@@ -32,7 +32,8 @@ class PartController extends Controller
         $parts = Part::query()
             ->when($request->search, function ($query, $search) {
                 $query->where('part_number', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%");
+                    ->orWhere('name', 'like', "%{$search}%")
+                    ->orWhere('model', 'like', "%{$search}%");
             })
             ->paginate(15);
 

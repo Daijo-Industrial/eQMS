@@ -53,7 +53,14 @@
                         {{ $part->part_number }}
                     </a>
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300">{{ $part->name }}</td>
+                <td class="px-6 py-4 text-sm text-slate-300">
+                    <div>{{ $part->name }}</div>
+                    @if($part->model)
+                        <span class="inline-block text-[11px] font-mono text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded mt-0.5 border border-slate-700">
+                            {{ $part->model }}
+                        </span>
+                    @endif
+                </td>
                 <td class="px-6 py-4 text-sm text-slate-300 font-mono">{{ $part->revision }}</td>
                 <td class="px-6 py-4 text-sm">
                     <x-badge :type="is_object($part->status) ? $part->status->badgeType() : 'info'">

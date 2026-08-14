@@ -31,7 +31,7 @@
             @csrf
             @method('PUT')
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <x-input 
                     id="part_number" 
                     name="part_number" 
@@ -48,6 +48,15 @@
                     value="{{ old('name', $part->name) }}" 
                     :error="$errors->first('name')" 
                     required 
+                />
+
+                <x-input 
+                    id="model" 
+                    name="model" 
+                    label="Model / Program" 
+                    value="{{ old('model', $part->model) }}" 
+                    :error="$errors->first('model')" 
+                    placeholder="e.g. Model Y / Platform X"
                 />
             </div>
 

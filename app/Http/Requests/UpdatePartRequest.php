@@ -17,6 +17,7 @@ class UpdatePartRequest extends FormRequest
         return [
             'part_number' => 'sometimes|string|max:255|unique:parts,part_number,' . $partId,
             'name' => 'sometimes|string|max:255',
+            'model' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'revision' => 'sometimes|string|max:10',
             'status' => 'sometimes|in:draft,active,obsolete',

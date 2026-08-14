@@ -51,6 +51,12 @@
                     <dt class="text-sm font-medium text-slate-400">Name</dt>
                     <dd class="mt-1 text-sm text-slate-200">{{ $part->name }}</dd>
                 </div>
+                @if($part->model)
+                <div>
+                    <dt class="text-sm font-medium text-slate-400">Model / Program</dt>
+                    <dd class="mt-1 text-sm font-medium text-blue-400">{{ $part->model }}</dd>
+                </div>
+                @endif
                 <div>
                     <dt class="text-sm font-medium text-slate-400">Status</dt>
                     <dd class="mt-1">

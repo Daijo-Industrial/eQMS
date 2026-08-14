@@ -25,6 +25,7 @@ class Part extends Model
     protected $fillable = [
         'part_number',
         'name',
+        'model',
         'revision',
         'owner_id',
         'supplier_id',

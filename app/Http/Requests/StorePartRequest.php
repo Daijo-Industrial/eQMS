@@ -20,6 +20,7 @@ class StorePartRequest extends FormRequest
                 Rule::unique('parts', 'part_number')->whereNull('deleted_at'),
             ],
             'name'        => 'required|string|max:255',
+            'model'       => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'revision'    => 'required|string|max:10',
             'status'      => 'required|in:draft,active,obsolete',
