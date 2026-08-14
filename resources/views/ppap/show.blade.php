@@ -47,23 +47,56 @@
 
 <div x-data="{ 
     elementTab: 'all', 
-    previewUrl: null, 
-    previewTitle: '', 
-    previewElementId: null,
-    activeFileId: null,
-    activeFileStatus: 'pending',
-    activeFileRemarks: '',
-    previewStatus: 'pending',
-    previewComments: '',
-    previewFilesList: [],
-    auditModalOpen: false, 
+    drawerOpen: false,
+    drawerElement: null,
+    activeFileIndex: 0,
+    activeFile: null,
     batchModalOpen: false,
     editFileModalOpen: false,
     editFileId: null,
     editFileTag: '',
     editFileExpiration: '',
     editFileRemarks: '',
-    editFileStatus: 'pending'
+    editFileStatus: 'pending',
+    activeElementId: {{ session('active_element_id', 'null') }},
+    activeFileIdFromSession: {{ session('active_file_id', 'null') }},
+
+    init() {
+        const targetId = this.activeElementId ? `element-${this.activeElementId}` : (window.location.hash ? window.location.hash.replace('#', '') : null);
+        if (targetId) {
+            this.$nextTick(() => {
+                const target = document.getElementById(targetId);
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    target.classList.add('bg-blue-600/25', 'ring-1', 'ring-blue-500/50');
+                    setTimeout(() => {
+                        target.classList.remove('bg-blue-600/25', 'ring-1', 'ring-blue-500/50');
+                    }, 3000);
+                }
+            });
+        }
+    },
+
+    openDrawer(elData, fileIdx = 0) {
+        this.drawerElement = elData;
+        this.activeFileIndex = fileIdx;
+        this.activeFile = (elData.files && elData.files.length > fileIdx) ? elData.files[fileIdx] : null;
+        this.drawerOpen = true;
+    },
+
+    selectFile(idx) {
+        this.activeFileIndex = idx;
+        this.activeFile = this.drawerElement.files[idx] || null;
+    },
+
+    openEditModal(file) {
+        this.editFileId = file.id;
+        this.editFileTag = file.tag;
+        this.editFileExpiration = file.expiration_date || '';
+        this.editFileRemarks = file.audit_remarks || '';
+        this.editFileStatus = file.approval_status;
+        this.editFileModalOpen = true;
+    }
 }">
 
     <x-page-header title="Part Quality Vault: {{ $part->part_number ?? 'Part #' . $ppap->part_id }}">
@@ -171,9 +204,9 @@
             </div>
         </x-card>
 
-        <!-- 18-Element Vault Data Table -->
+        <!-- 18-Element Vault Data Table (Compact & Scannable) -->
         <x-card header="AIAG 18-Element Checklist">
-            <x-data-table :headers="['#', 'Element', 'Status', 'Reviewer', 'Vault Documents', 'Actions']">
+            <x-data-table :headers="['#', 'Element', 'Status', 'Reviewer', 'Vault Documents (Click to Inspect)', 'Actions']">
                 @forelse($ppap->elements as $index => $element)
                     @php
                         $elName = strtolower($element->element_name);
@@ -212,10 +245,10 @@
                         $isFulfilled = $hasFiles || $isApproved || $isWaived || $hasNative;
                         $isMissing = !$isFulfilled;
 
-                        // Build JSON list of files for JS inline viewer
-                        $jsFiles = [];
+                        // Build JSON structure for Alpine.js Drawer
+                        $elementJsonFiles = [];
                         foreach ($attachedFiles as $f) {
-                            $jsFiles[] = [
+                            $elementJsonFiles[] = [
                                 'id' => $f->id,
                                 'name' => $f->file_name,
                                 'tag' => $f->document_tag ?? 'General Document',
@@ -237,8 +270,8 @@
                                 'version' => $f->version ?? 1,
                             ];
                         }
-                        if (empty($jsFiles) && !empty($element->file_path)) {
-                            $jsFiles[] = [
+                        if (empty($elementJsonFiles) && !empty($element->file_path)) {
+                            $elementJsonFiles[] = [
                                 'id' => 0,
                                 'name' => $element->file_name ?? 'Vault Attachment',
                                 'tag' => 'General Document',
@@ -260,32 +293,35 @@
                                 'version' => 1,
                             ];
                         }
+
+                        $elementJson = [
+                            'id' => $element->id,
+                            'name' => $element->element_name,
+                            'status' => $statusVal,
+                            'comments' => $element->comments ?? '',
+                            'files' => $elementJsonFiles,
+                        ];
                     @endphp
 
-                    <tr x-show="elementTab === 'all' || (elementTab === 'missing' && {{ $isMissing ? 'true' : 'false' }}) || (elementTab === 'fulfilled' && {{ $isFulfilled ? 'true' : 'false' }}) || (elementTab === 'native' && {{ $hasNative ? 'true' : 'false' }})" class="hover:bg-slate-700/20 transition-colors">
-                        <td class="px-6 py-4 text-sm font-mono text-slate-400 whitespace-nowrap align-top">
+                    <tr id="element-{{ $element->id }}" x-show="elementTab === 'all' || (elementTab === 'missing' && {{ $isMissing ? 'true' : 'false' }}) || (elementTab === 'fulfilled' && {{ $isFulfilled ? 'true' : 'false' }}) || (elementTab === 'native' && {{ $hasNative ? 'true' : 'false' }})" class="scroll-mt-28 transition-all duration-500 hover:bg-slate-700/20">
+                        <td class="px-6 py-3.5 text-sm font-mono text-slate-400 whitespace-nowrap">
                             {{ $index + 1 }}
                         </td>
-                        <td class="px-6 py-4 text-sm font-medium text-slate-100 align-top min-w-[200px]">
+                        <td class="px-6 py-3.5 text-sm font-medium text-slate-100 min-w-[200px]">
                             <div>{{ $element->element_name }}</div>
                             @if($hasNative && $nativeRoute)
-                                <div class="mt-1.5">
+                                <div class="mt-1">
                                     <a href="{{ $nativeRoute }}" class="inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:underline">
                                         Linked: {{ $nativeLabel }}
                                     </a>
                                 </div>
                             @endif
-                            @if($element->comments && $attachedFiles->count() === 0)
-                                <div class="mt-2 text-xs text-slate-400 italic bg-slate-900/60 p-2 rounded border border-slate-800">
-                                    {{ $element->comments }}
-                                </div>
-                            @endif
                         </td>
-                        <td class="px-6 py-4 text-sm whitespace-nowrap align-top">
+                        <td class="px-6 py-3.5 text-sm whitespace-nowrap">
                             @if($statusVal === 'approved')
                                 <x-badge type="success">Approved</x-badge>
                             @elseif(in_array($statusVal, ['under_review', 'submitted']))
-                                <x-badge type="warning">Under Review</x-badge>
+                                <x-badge type="warning">In Review</x-badge>
                             @elseif($statusVal === 'rejected')
                                 <x-badge type="danger">Rejected</x-badge>
                             @elseif(in_array($statusVal, ['not_applicable', 'waived']))
@@ -300,146 +336,46 @@
                                 </span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-sm text-slate-300 whitespace-nowrap align-top">
+                        <td class="px-6 py-3.5 text-sm text-slate-300 whitespace-nowrap">
                             {{ $element->reviewer->name ?? 'Quality System' }}
                         </td>
-                        <td class="px-6 py-4 text-sm min-w-[400px]">
-                            @if(count($jsFiles) > 0)
-                                <div class="flex flex-col gap-2.5">
-                                    @foreach($jsFiles as $fItem)
-                                        <div class="p-3 bg-slate-900/90 rounded-lg border border-slate-800 hover:border-slate-700 transition-all space-y-2">
-                                            <!-- Card Header: Tag, File Name, Size, Status -->
-                                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                                <div class="flex items-center gap-2">
-                                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 border border-blue-500/30 text-blue-400 font-medium">
-                                                        {{ $fItem['tag'] }}
-                                                    </span>
-                                                    <span class="text-xs font-medium text-slate-200 truncate max-w-xs" title="{{ $fItem['name'] }}">
-                                                        {{ $fItem['name'] }}
-                                                    </span>
-                                                    <span class="text-[11px] font-mono text-slate-500">
-                                                        ({{ $fItem['size'] }})
-                                                    </span>
-                                                    @if($fItem['version'] > 1)
-                                                        <span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700">
-                                                            v{{ $fItem['version'] }}
-                                                        </span>
-                                                    @endif
-                                                </div>
+                        <td class="px-6 py-3.5 text-sm">
+                            @if(count($elementJsonFiles) > 0)
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    @foreach($elementJsonFiles as $fIdx => $fItem)
+                                        <button type="button" x-on:click="openDrawer({{ json_encode($elementJson) }}, {{ $fIdx }})" 
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800/90 border border-slate-700/80 hover:border-blue-500 hover:bg-slate-800 transition-colors text-left group">
+                                            <span class="text-blue-400 font-mono text-[10px]">{{ $fItem['tag'] }}</span>
+                                            <span class="text-slate-200 truncate max-w-[130px] group-hover:text-white" title="{{ $fItem['name'] }}">{{ $fItem['name'] }}</span>
+                                            
+                                            <!-- Mini Expiration Indicator Dot -->
+                                            @if($fItem['is_expired'])
+                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-400" title="Expired: {{ $fItem['expiration_date'] }}"></span>
+                                            @elseif($fItem['expires_soon'])
+                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Expires soon: {{ $fItem['expiration_date'] }}"></span>
+                                            @endif
 
-                                                <!-- Status Badge -->
-                                                <div>
-                                                    @if($fItem['approval_status'] === 'approved')
-                                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">Approved</span>
-                                                    @elseif($fItem['approval_status'] === 'rejected')
-                                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-400">Rejected</span>
-                                                    @elseif(in_array($fItem['approval_status'], ['submitted', 'under_review']))
-                                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 border border-amber-500/30 text-amber-400">In Review</span>
-                                                    @elseif($fItem['approval_status'] === 'waived')
-                                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">Waived</span>
-                                                    @else
-                                                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 border border-slate-700 text-slate-400">Pending</span>
-                                                    @endif
-                                                </div>
-                                            </div>
-
-                                            <!-- Card Body: Expiration & Remarks -->
-                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs pt-1.5 border-t border-slate-800/80">
-                                                <div>
-                                                    <span class="text-slate-400 text-[11px] block mb-0.5">Expiration:</span>
-                                                    @if($fItem['is_expired'])
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-rose-500/10 border border-rose-500/30 text-rose-400">
-                                                            Expired ({{ $fItem['expiration_date'] }})
-                                                        </span>
-                                                    @elseif($fItem['expires_soon'])
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 border border-amber-500/30 text-amber-400">
-                                                            Expires soon: {{ $fItem['expiration_date'] }}
-                                                        </span>
-                                                    @elseif($fItem['expiration_date'])
-                                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                                                            Valid to {{ $fItem['expiration_date'] }}
-                                                        </span>
-                                                    @else
-                                                        <span class="text-[11px] text-slate-500">No expiration</span>
-                                                    @endif
-                                                </div>
-
-                                                <div>
-                                                    <span class="text-slate-400 text-[11px] block mb-0.5">Auditor Remark:</span>
-                                                    @if(!empty($fItem['audit_remarks']))
-                                                        <div class="text-[11px] text-slate-200 bg-slate-950/70 px-2 py-1 rounded border border-slate-800 truncate" title="{{ $fItem['audit_remarks'] }}">
-                                                            {{ $fItem['audit_remarks'] }}
-                                                        </div>
-                                                    @else
-                                                        <span class="text-[11px] text-slate-500 italic">None</span>
-                                                    @endif
-                                                </div>
-                                            </div>
-
-                                            <!-- Card Footer: Attribution & Actions -->
-                                            <div class="flex flex-wrap items-center justify-between pt-1.5 border-t border-slate-800/80 text-[10px] text-slate-500 gap-2">
-                                                <div>
-                                                    Uploaded by {{ $fItem['uploader_name'] }}
-                                                    @if($fItem['uploaded_at'])
-                                                        ({{ $fItem['uploaded_at'] }})
-                                                    @endif
-                                                </div>
-
-                                                <div class="flex items-center gap-1.5">
-                                                    <!-- Preview & Audit -->
-                                                    <button type="button" x-on:click="
-                                                        previewFilesList = {{ json_encode($jsFiles) }};
-                                                        previewUrl = '{{ $fItem['url'] }}';
-                                                        previewTitle = '{{ addslashes($element->element_name) }}';
-                                                        previewElementId = {{ $element->id }};
-                                                        activeFileId = {{ $fItem['id'] }};
-                                                        activeFileStatus = '{{ $fItem['approval_status'] }}';
-                                                        activeFileRemarks = '{{ addslashes($fItem['audit_remarks']) }}';
-                                                        previewStatus = '{{ $statusVal }}';
-                                                        previewComments = '{{ addslashes($element->comments ?? '') }}';
-                                                        auditModalOpen = true;
-                                                    " class="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-600/20 border border-blue-500/40 text-blue-400 hover:bg-blue-600/30 transition-colors">
-                                                        Audit
-                                                    </button>
-
-                                                    <!-- Direct Download -->
-                                                    <a href="{{ $fItem['download_url'] }}" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors">
-                                                        Download
-                                                    </a>
-
-                                                    <!-- Edit Metadata -->
-                                                    @if($fItem['id'] > 0)
-                                                        <button type="button" x-on:click="
-                                                            editFileId = {{ $fItem['id'] }};
-                                                            editFileTag = '{{ addslashes($fItem['tag']) }}';
-                                                            editFileExpiration = '{{ $fItem['expiration_date'] ?? '' }}';
-                                                            editFileRemarks = '{{ addslashes($fItem['audit_remarks']) }}';
-                                                            editFileStatus = '{{ $fItem['approval_status'] }}';
-                                                            editFileModalOpen = true;
-                                                        " class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors">
-                                                            Edit
-                                                        </button>
-
-                                                        <form action="{{ route('ppap.element-files.destroy', $fItem['id']) }}" method="POST" class="inline" onsubmit="return confirm('Remove this document attachment?');">
-                                                            @csrf
-                                                            @method('DELETE')
-                                                            <button type="submit" class="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 transition-colors">
-                                                                Remove
-                                                            </button>
-                                                        </form>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                        </div>
+                                            <!-- Mini Status Pill -->
+                                            @if($fItem['approval_status'] === 'approved')
+                                                <span class="text-[10px] text-emerald-400 font-bold" title="Approved">✓</span>
+                                            @elseif($fItem['approval_status'] === 'rejected')
+                                                <span class="text-[10px] text-rose-400 font-bold" title="Rejected">✗</span>
+                                            @endif
+                                        </button>
                                     @endforeach
                                 </div>
                             @else
                                 <span class="text-slate-500 text-xs italic">No documents attached</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-sm font-medium whitespace-nowrap align-top">
+                        <td class="px-6 py-3.5 text-sm font-medium whitespace-nowrap space-x-1.5">
+                            @if(count($elementJsonFiles) > 0)
+                                <x-button variant="secondary" class="text-xs py-1" x-on:click="openDrawer({{ json_encode($elementJson) }}, 0)">
+                                    Inspect ({{ count($elementJsonFiles) }})
+                                </x-button>
+                            @endif
                             <x-button variant="secondary" class="text-xs py-1" x-on:click="$dispatch('open-modal', 'upload-modal-{{ $element->id }}')">
-                                + Add Attachment
+                                + Add
                             </x-button>
                         </td>
                     </tr>
@@ -453,104 +389,216 @@
             </x-data-table>
         </x-card>
 
-        <!-- Inline Multi-PDF Audit Viewer Modal (Split Pane) -->
-        <div x-show="auditModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" x-transition>
-            <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-6xl h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-                <!-- Modal Header -->
-                <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/90">
-                    <div>
-                        <h3 class="text-base font-semibold text-slate-100" x-text="'Audit: ' + previewTitle"></h3>
-                        <!-- Multi-file file switcher tabs -->
-                        <div class="flex items-center gap-2 mt-2" x-show="previewFilesList.length > 1">
-                            <span class="text-xs text-slate-400">Documents:</span>
-                            <template x-for="(f, idx) in previewFilesList" :key="idx">
-                                <button type="button" x-on:click="
-                                    previewUrl = f.url;
-                                    activeFileId = f.id;
-                                    activeFileStatus = f.approval_status;
-                                    activeFileRemarks = f.audit_remarks;
-                                " :class="previewUrl === f.url ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-2.5 py-1 rounded text-xs font-medium transition-colors flex items-center gap-1.5">
-                                    <span class="opacity-80" x-text="f.tag"></span>: <span x-text="f.name"></span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                    <button type="button" x-on:click="auditModalOpen = false" class="text-slate-400 hover:text-slate-200 text-xs font-semibold uppercase tracking-wider">Close</button>
-                </div>
+        <!-- Slide-Over Document Inspector Drawer (Right Panel) -->
+        <div x-show="drawerOpen" style="display: none;" class="fixed inset-0 z-50 overflow-hidden" x-transition:enter="transition-opacity ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+            <!-- Backdrop -->
+            <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity" x-on:click="drawerOpen = false"></div>
 
-                <!-- Modal Body Split Pane -->
-                <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 overflow-hidden">
-                    <!-- Left: Inline PDF Viewer (2 Columns) -->
-                    <div class="lg:col-span-2 bg-slate-950 p-2 border-r border-slate-800 h-full flex flex-col">
-                        <template x-if="previewUrl">
-                            <iframe :src="previewUrl" class="w-full h-full rounded-lg border-0"></iframe>
+            <div class="fixed inset-y-0 right-0 max-w-full flex pl-10">
+                <div class="w-screen max-w-2xl bg-slate-900 border-l border-slate-700 shadow-2xl flex flex-col justify-between"
+                     x-show="drawerOpen"
+                     x-transition:enter="transform transition ease-in-out duration-300"
+                     x-transition:enter-start="translate-x-full"
+                     x-transition:enter-end="translate-x-0"
+                     x-transition:leave="transform transition ease-in-out duration-200"
+                     x-transition:leave-start="translate-x-0"
+                     x-transition:leave-end="translate-x-full">
+                    
+                    <!-- Drawer Header -->
+                    <div class="p-6 border-b border-slate-800 bg-slate-900/95 space-y-4">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <div class="text-xs font-mono text-blue-400 uppercase tracking-wider">Quality Element Inspection</div>
+                                <h3 class="text-lg font-bold text-slate-100 mt-0.5" x-text="drawerElement ? drawerElement.name : ''"></h3>
+                            </div>
+                            <button type="button" x-on:click="drawerOpen = false" class="text-slate-400 hover:text-slate-200 text-sm font-semibold p-1">
+                                ✕
+                            </button>
+                        </div>
+
+                        <!-- Multi-File Switcher (Wrapping, No Horizontal Scroll) -->
+                        <template x-if="drawerElement && drawerElement.files && drawerElement.files.length > 1">
+                            <div class="space-y-2 pt-3 border-t border-slate-800">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-medium text-slate-300">Attached Documents (<span x-text="drawerElement.files.length"></span>)</span>
+                                    <span class="text-[11px] text-slate-400">Click to switch document</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <template x-for="(f, idx) in drawerElement.files" :key="idx">
+                                        <button type="button" x-on:click="selectFile(idx)" 
+                                                :class="activeFileIndex === idx ? 'bg-blue-600 text-white border-blue-500 shadow-sm' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border-slate-700'" 
+                                                class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors flex items-center gap-1.5 text-left">
+                                            <span class="opacity-80 font-mono text-[10px]" x-text="'#' + (idx + 1)"></span>
+                                            <span class="font-semibold" x-text="f.tag"></span>
+                                            <span class="text-slate-300 truncate max-w-[140px]" :class="activeFileIndex === idx ? 'text-blue-100' : ''" x-text="f.name"></span>
+                                            <span x-show="f.is_expired" class="w-1.5 h-1.5 rounded-full bg-rose-400" title="Expired"></span>
+                                            <span x-show="f.expires_soon" class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Expires Soon"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
                         </template>
                     </div>
 
-                    <!-- Right: Auditor Sign-off Form (1 Column) -->
-                    <div class="p-6 overflow-y-auto bg-slate-900 flex flex-col justify-between space-y-6">
-                        <!-- File-Specific Audit Sign-off Form -->
-                        <template x-if="activeFileId && activeFileId > 0">
-                            <form x-bind:action="'{{ url('/ppap/element-files') }}/' + activeFileId + '/audit'" method="POST" class="space-y-4">
+                    <!-- Drawer Scrollable Body -->
+                    <div class="flex-1 p-6 overflow-y-auto space-y-6">
+                        <!-- Active File Detail Card -->
+                        <template x-if="activeFile">
+                            <div class="space-y-4">
+                                <div class="p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 border border-blue-500/30 text-blue-400 font-semibold" x-text="activeFile.tag"></span>
+                                            <span class="text-sm font-semibold text-slate-100" x-text="activeFile.name"></span>
+                                            <span class="text-xs font-mono text-slate-400" x-text="'(' + activeFile.size + ')'"></span>
+                                            <span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-slate-800 text-slate-400 border border-slate-700" x-show="activeFile.version > 1" x-text="'v' + activeFile.version"></span>
+                                        </div>
+
+                                        <span class="px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider" 
+                                              :class="{
+                                                  'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30': activeFile.approval_status === 'approved',
+                                                  'bg-rose-500/10 text-rose-400 border border-rose-500/30': activeFile.approval_status === 'rejected',
+                                                  'bg-amber-500/10 text-amber-400 border border-amber-500/30': activeFile.approval_status === 'submitted' || activeFile.approval_status === 'under_review',
+                                                  'bg-slate-800 text-slate-400 border border-slate-700': activeFile.approval_status === 'pending'
+                                              }" x-text="activeFile.approval_status">
+                                        </span>
+                                    </div>
+
+                                    <!-- Expiration, Checksum & Uploader Metadata -->
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-800/80 text-slate-400">
+                                        <div>
+                                            <span class="text-slate-500 block text-[11px]">Expiration Date:</span>
+                                            <template x-if="activeFile.is_expired">
+                                                <span class="text-rose-400 font-semibold" x-text="'Expired (' + activeFile.expiration_date + ')'"></span>
+                                            </template>
+                                            <template x-if="activeFile.expires_soon">
+                                                <span class="text-amber-400 font-semibold" x-text="'Expires soon: ' + activeFile.expiration_date"></span>
+                                            </template>
+                                            <template x-if="!activeFile.is_expired && !activeFile.expires_soon && activeFile.expiration_date">
+                                                <span class="text-emerald-400 font-semibold" x-text="'Valid to ' + activeFile.expiration_date"></span>
+                                            </template>
+                                            <template x-if="!activeFile.expiration_date">
+                                                <span class="text-slate-500">No expiration (Permanent)</span>
+                                            </template>
+                                        </div>
+
+                                        <div>
+                                            <span class="text-slate-500 block text-[11px]">Uploaded Attribution:</span>
+                                            <span class="text-slate-300" x-text="'By ' + activeFile.uploader_name + ' on ' + activeFile.uploaded_at"></span>
+                                        </div>
+                                    </div>
+
+                                    <template x-if="activeFile.sha256">
+                                        <div class="text-[10px] font-mono text-slate-500 pt-1 border-t border-slate-800/60 flex items-center gap-1.5 truncate">
+                                            <span class="text-slate-400">SHA-256:</span>
+                                            <span class="truncate" x-text="activeFile.sha256" :title="activeFile.sha256"></span>
+                                        </div>
+                                    </template>
+
+                                    <!-- Action Toolbar -->
+                                    <div class="flex items-center gap-2 pt-2 border-t border-slate-800">
+                                        <a :href="activeFile.download_url" class="px-3 py-1 rounded text-xs font-medium bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition-colors">
+                                            Download File
+                                        </a>
+
+                                        <template x-if="activeFile.id > 0">
+                                            <button type="button" x-on:click="openEditModal(activeFile)" class="px-3 py-1 rounded text-xs font-medium bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition-colors">
+                                                Edit Details
+                                            </button>
+                                        </template>
+
+                                        <template x-if="activeFile.id > 0">
+                                            <form :action="'{{ url('/ppap/element-files') }}/' + activeFile.id" method="POST" class="inline" onsubmit="return confirm('Remove this vault document?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="px-3 py-1 rounded text-xs font-medium bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 transition-colors">
+                                                    Remove
+                                                </button>
+                                            </form>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- Inline Document Preview Box -->
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Document Preview</div>
+                                    <div class="h-80 w-full rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+                                        <iframe :src="activeFile.url" class="w-full h-full border-0"></iframe>
+                                    </div>
+                                </div>
+
+                                <!-- Specific Document Audit Decision Form -->
+                                <template x-if="activeFile.id > 0">
+                                    <form :action="'{{ url('/ppap/element-files') }}/' + activeFile.id + '/audit'" method="POST" class="p-4 bg-slate-950/60 rounded-xl border border-slate-800 space-y-3">
+                                        @csrf
+                                        <div class="border-b border-slate-800 pb-1.5">
+                                            <h4 class="text-xs font-semibold text-blue-400 uppercase tracking-wider">Document Audit Sign-Off</h4>
+                                            <p class="text-[11px] text-slate-400">Record specific auditor findings and disposition for this certificate.</p>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-xs font-medium text-slate-300 mb-1">Document Status</label>
+                                            <select name="approval_status" x-model="activeFile.approval_status" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                                                <option value="approved">Approved</option>
+                                                <option value="submitted">Under Review</option>
+                                                <option value="rejected">Rejected</option>
+                                                <option value="waived">Waived</option>
+                                            </select>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-xs font-medium text-slate-300 mb-1">Inspection Notes / Heat Trace Remarks</label>
+                                            <textarea name="audit_remarks" x-model="activeFile.audit_remarks" rows="2" placeholder="e.g. Tensile test results match drawing note 4..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+                                        </div>
+
+                                        <x-button variant="primary" type="submit" class="text-xs py-1.5 w-full">Save Document Sign-Off</x-button>
+                                    </form>
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Overall Element Gate Sign-off -->
+                        <template x-if="drawerElement">
+                            <form :action="'{{ url('/ppap/' . $ppap->id . '/elements') }}/' + drawerElement.id" method="POST" class="p-4 bg-slate-950/40 rounded-xl border border-slate-800 space-y-3">
                                 @csrf
-                                <div class="border-b border-slate-800 pb-2">
-                                    <h4 class="text-xs font-semibold text-blue-400 uppercase tracking-wider">Document Sign-Off</h4>
+                                @method('PUT')
+
+                                <div class="border-b border-slate-800 pb-1.5">
+                                    <h4 class="text-xs font-semibold text-slate-200 uppercase tracking-wider">Overall Element Gate Sign-Off</h4>
+                                    <p class="text-[11px] text-slate-400">Applies to the entire AIAG Element # checklist milestone.</p>
                                 </div>
 
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-300 mb-1">Status</label>
-                                    <select name="approval_status" x-model="activeFileStatus" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">Element Approval Disposition</label>
+                                    <select name="status" x-model="drawerElement.status" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
                                         <option value="approved">Approved</option>
                                         <option value="submitted">Under Review</option>
                                         <option value="rejected">Rejected</option>
-                                        <option value="waived">Waived</option>
+                                        <option value="waived">N/A / Waived</option>
                                     </select>
                                 </div>
 
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-300 mb-1">Inspection Notes / Remarks</label>
-                                    <textarea name="audit_remarks" x-model="activeFileRemarks" rows="3" placeholder="Enter findings for this cert..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
+                                    <label class="block text-xs font-medium text-slate-300 mb-1">General Element Comments</label>
+                                    <textarea name="comments" x-model="drawerElement.comments" rows="2" placeholder="Overall review comments for this element..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
                                 </div>
 
-                                <x-button variant="primary" type="submit" class="text-xs py-1.5 w-full">Save Document Decision</x-button>
+                                <x-button variant="secondary" type="submit" class="text-xs py-1.5 w-full">Save Element Gate Status</x-button>
                             </form>
                         </template>
+                    </div>
 
-                        <!-- Overall Element-Level Sign-off Form -->
-                        <form x-bind:action="'{{ url('/ppap/' . $ppap->id . '/elements') }}/' + previewElementId" method="POST" class="space-y-4 pt-4 border-t border-slate-800">
-                            @csrf
-                            @method('PUT')
-
-                            <div class="border-b border-slate-800 pb-2">
-                                <h4 class="text-xs font-semibold text-slate-200 uppercase tracking-wider">Element Gate Sign-Off</h4>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1">Element Status</label>
-                                <select name="status" x-model="previewStatus" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
-                                    <option value="approved">Approved</option>
-                                    <option value="submitted">Under Review</option>
-                                    <option value="rejected">Rejected</option>
-                                    <option value="waived">N/A / Waived</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-medium text-slate-300 mb-1">Element Comments</label>
-                                <textarea name="comments" x-model="previewComments" rows="3" placeholder="General comments..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
-                            </div>
-
-                            <div class="pt-2 flex items-center justify-between">
-                                <x-button variant="secondary" type="button" x-on:click="auditModalOpen = false" class="text-xs py-1.5">Close</x-button>
-                                <x-button variant="primary" type="submit" class="text-xs py-1.5">Save Element Status</x-button>
-                            </div>
-                        </form>
+                    <!-- Drawer Footer -->
+                    <div class="p-4 border-t border-slate-800 bg-slate-900/95 flex justify-end">
+                        <x-button variant="secondary" type="button" x-on:click="drawerOpen = false" class="text-xs">
+                            Done Inspecting
+                        </x-button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Edit Document Metadata Modal -->
+        <!-- Edit Document Details Modal -->
         <div x-show="editFileModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" x-transition>
             <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -558,7 +606,7 @@
                     <button type="button" x-on:click="editFileModalOpen = false" class="text-slate-400 hover:text-slate-200 text-xs font-semibold uppercase tracking-wider">Close</button>
                 </div>
 
-                <form x-bind:action="'{{ url('/ppap/element-files') }}/' + editFileId" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <form :action="'{{ url('/ppap/element-files') }}/' + editFileId" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     @method('PUT')
                     
@@ -581,13 +629,14 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Remarks / Notes</label>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Remarks & Notes</label>
                         <textarea name="audit_remarks" x-model="editFileRemarks" rows="3" placeholder="Inspection notes or findings..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
                     </div>
 
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Replace File (Optional)</label>
                         <input type="file" name="replacement_file" class="block w-full text-xs text-slate-400 file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:bg-slate-700 file:text-slate-200 hover:file:bg-slate-600" />
+                        <p class="text-[10px] text-slate-500 mt-1">Replacing file increments version and updates SHA-256 checksum.</p>
                     </div>
 
                     <div class="pt-3 border-t border-slate-800 flex justify-end space-x-3">

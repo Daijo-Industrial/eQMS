@@ -202,7 +202,9 @@ class PpapPackageController extends Controller
 
         $this->auditService->log('updated', 'PpapElement', $element->id, null, 'PPAP Element updated: ' . $element->element_name);
 
-        return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Element updated successfully.');
+        return redirect()->route('ppap.show', $ppap)
+            ->with('success', 'PPAP Element updated successfully.')
+            ->with('active_element_id', $element->id);
     }
 
     public function downloadElementFile(PpapElementFile $file)
@@ -256,7 +258,10 @@ class PpapPackageController extends Controller
 
         $this->auditService->log('updated', 'PpapElementFile', $file->id, null, 'Vault Document metadata updated: ' . $file->file_name);
 
-        return redirect()->back()->with('success', 'Vault document details updated successfully.');
+        return redirect()->back()
+            ->with('success', 'Vault document details updated successfully.')
+            ->with('active_element_id', $file->ppap_element_id)
+            ->with('active_file_id', $file->id);
     }
 
     public function auditElementFile(Request $request, PpapElementFile $file)
@@ -288,7 +293,10 @@ class PpapPackageController extends Controller
 
         $this->auditService->log('audited', 'PpapElementFile', $file->id, null, "Audited Vault Document {$file->file_name}: " . ucfirst($validated['approval_status']));
 
-        return redirect()->back()->with('success', 'Auditor decision and remarks recorded.');
+        return redirect()->back()
+            ->with('success', 'Auditor decision and remarks recorded.')
+            ->with('active_element_id', $file->ppap_element_id)
+            ->with('active_file_id', $file->id);
     }
 
     public function deleteElementFile(PpapElementFile $file)
@@ -310,10 +318,14 @@ class PpapPackageController extends Controller
         $this->auditService->log('deleted', 'PpapElementFile', $file->id, null, 'PPAP Vault Document removed');
 
         if ($ppapId) {
-            return redirect()->route('ppap.show', $ppapId)->with('success', 'Vault document removed.');
+            return redirect()->route('ppap.show', $ppapId)
+                ->with('success', 'Vault document removed.')
+                ->with('active_element_id', $element?->id);
         }
 
-        return redirect()->back()->with('success', 'Vault document removed.');
+        return redirect()->back()
+            ->with('success', 'Vault document removed.')
+            ->with('active_element_id', $element?->id);
     }
 
     public function previewElementFile(PpapElement $element)
