@@ -26,7 +26,7 @@
 <x-rejection-banner :approvable="$controlPlan" />
 
 <div class="space-y-6">
-    <x-card header="Control Plan Information &amp; APQP Traceability">
+    <x-card header="Control Plan Information & APQP Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div>
                 <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Part Number</dt>
@@ -87,7 +87,7 @@
         </dl>
     </x-card>
 
-    <x-card header="Process Characteristics &amp; Control Methods">
+    <x-card header="Process Characteristics & Control Methods">
         <x-slot:action>
             <x-button variant="secondary" class="text-xs" x-data x-on:click="$dispatch('open-modal', 'add-item-modal')">
                 + Add Item
@@ -181,7 +181,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label for="frequency" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Sample Size &amp; Frequency</label>
+                <label for="frequency" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Sample Size & Frequency</label>
                 <x-input id="frequency" name="frequency" placeholder="e.g. 5 parts every 2 hours" class="w-full" />
             </div>
             <div>

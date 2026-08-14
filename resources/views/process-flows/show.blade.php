@@ -52,7 +52,7 @@
         </dl>
     </x-card>
 
-    <x-card header="Manufacturing Operation Steps &amp; Flow Sequences">
+    <x-card header="Manufacturing Operation Steps & Flow Sequences">
         <x-slot:action>
             <x-button variant="secondary" class="text-xs" x-data x-on:click="$dispatch('open-modal', 'add-step-modal')">
                 + Add Step
@@ -120,7 +120,7 @@
         </div>
 
         <div>
-            <label for="description" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Process Description &amp; Parameters</label>
+            <label for="description" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Process Description & Parameters</label>
             <textarea id="description" name="description" rows="3" placeholder="Brief process description or machine parameters..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></textarea>
         </div>
 

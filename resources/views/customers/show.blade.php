@@ -55,7 +55,7 @@
                 @endif
                 @if($customer->notes)
                     <div>
-                        <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Quality Requirements &amp; Notes</dt>
+                        <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">Quality Requirements & Notes</dt>
                         <dd class="text-xs text-slate-300 bg-slate-900/60 p-3 rounded-lg border border-slate-700/50">{{ $customer->notes }}</dd>
                     </div>
                 @endif
@@ -64,7 +64,7 @@
     </x-card>
 
     <!-- Customer Associated Parts & Customer Part Numbers -->
-    <x-card header="Customer Produced Parts &amp; Cross-References">
+    <x-card header="Customer Produced Parts & Cross-References">
         <x-data-table :headers="['Internal Part #', 'Customer Part #', 'Part Name', 'Drawing', 'Quality Vaults', 'Part Status']">
             @forelse($customer->parts as $part)
                 <tr class="hover:bg-slate-700/30 transition-colors">

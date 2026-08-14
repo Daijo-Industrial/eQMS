@@ -119,7 +119,7 @@
                     <td class="px-6 py-4 text-sm font-medium whitespace-nowrap">
                         <a href="{{ route('ppap.show', $package) }}">
                             <x-button variant="secondary" class="text-xs py-1">
-                                Manage Vault &amp; Fill Gaps
+                                Manage Vault & Fill Gaps
                             </x-button>
                         </a>
                     </td>

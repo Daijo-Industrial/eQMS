@@ -174,6 +174,7 @@ class PpapPackageController extends Controller
     {
         if ($request->hasFile('file')) {
             $file = $request->file('file');
+            $sha256 = hash_file('sha256', $file->getRealPath());
             $path = $file->store('ppap_elements', 'public');
             
             // Legacy single-file fields update
@@ -185,8 +186,11 @@ class PpapPackageController extends Controller
                 'file_path' => $path,
                 'file_name' => $file->getClientOriginalName(),
                 'file_size' => $file->getSize(),
+                'sha256' => $sha256,
                 'document_tag' => $request->input('document_tag') ?? 'General Document',
                 'expiration_date' => $request->input('expiration_date'),
+                'approval_status' => $request->input('status') ?? $request->input('approval_status') ?? 'pending',
+                'audit_remarks' => $request->input('comments'),
                 'uploaded_by' => auth()->id(),
             ]);
         }
@@ -201,10 +205,96 @@ class PpapPackageController extends Controller
         return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Element updated successfully.');
     }
 
+    public function downloadElementFile(PpapElementFile $file)
+    {
+        if (!$file->file_path || !Storage::disk('public')->exists($file->file_path)) {
+            abort(404, 'Vault document not found for download.');
+        }
+
+        return Storage::disk('public')->download($file->file_path, $file->file_name);
+    }
+
+    public function updateElementFile(Request $request, PpapElementFile $file)
+    {
+        $validated = $request->validate([
+            'document_tag' => 'nullable|string|max:100',
+            'expiration_date' => 'nullable|date',
+            'audit_remarks' => 'nullable|string',
+            'approval_status' => 'nullable|string|in:pending,submitted,under_review,approved,rejected,waived',
+            'replacement_file' => 'nullable|file|max:20480',
+        ]);
+
+        $updateData = [
+            'document_tag' => $validated['document_tag'] ?? $file->document_tag,
+            'expiration_date' => $validated['expiration_date'] ?? $file->expiration_date,
+            'audit_remarks' => $validated['audit_remarks'] ?? $file->audit_remarks,
+        ];
+
+        if (!empty($validated['approval_status'])) {
+            $updateData['approval_status'] = $validated['approval_status'];
+        }
+
+        if ($request->hasFile('replacement_file')) {
+            $repFile = $request->file('replacement_file');
+            $sha256 = hash_file('sha256', $repFile->getRealPath());
+            $path = $repFile->store('ppap_elements', 'public');
+
+            // Delete old file from storage if exists
+            if (Storage::disk('public')->exists($file->file_path)) {
+                Storage::disk('public')->delete($file->file_path);
+            }
+
+            $updateData['file_path'] = $path;
+            $updateData['file_name'] = $repFile->getClientOriginalName();
+            $updateData['file_size'] = $repFile->getSize();
+            $updateData['sha256'] = $sha256;
+            $updateData['version'] = ($file->version ?? 1) + 1;
+            $updateData['uploaded_by'] = auth()->id();
+        }
+
+        $file->update($updateData);
+
+        $this->auditService->log('updated', 'PpapElementFile', $file->id, null, 'Vault Document metadata updated: ' . $file->file_name);
+
+        return redirect()->back()->with('success', 'Vault document details updated successfully.');
+    }
+
+    public function auditElementFile(Request $request, PpapElementFile $file)
+    {
+        $validated = $request->validate([
+            'approval_status' => 'required|string|in:pending,submitted,under_review,approved,rejected,waived',
+            'audit_remarks' => 'nullable|string',
+        ]);
+
+        $file->update([
+            'approval_status' => $validated['approval_status'],
+            'audit_remarks' => $validated['audit_remarks'],
+            'reviewer_id' => auth()->id(),
+            'reviewed_at' => now(),
+        ]);
+
+        // Sync with parent element if needed
+        $element = $file->ppapElement;
+        if ($element) {
+            $allApproved = $element->files()->where('approval_status', '!=', 'approved')->count() === 0;
+            $anyRejected = $element->files()->where('approval_status', 'rejected')->exists();
+
+            if ($anyRejected) {
+                $element->update(['approval_status' => 'rejected']);
+            } elseif ($allApproved && $element->files()->count() > 0) {
+                $element->update(['approval_status' => 'approved']);
+            }
+        }
+
+        $this->auditService->log('audited', 'PpapElementFile', $file->id, null, "Audited Vault Document {$file->file_name}: " . ucfirst($validated['approval_status']));
+
+        return redirect()->back()->with('success', 'Auditor decision and remarks recorded.');
+    }
+
     public function deleteElementFile(PpapElementFile $file)
     {
         $element = $file->ppapElement;
-        $ppapId = $element->ppap_package_id;
+        $ppapId = $element ? $element->ppap_package_id : null;
 
         if (Storage::disk('public')->exists($file->file_path)) {
             Storage::disk('public')->delete($file->file_path);
@@ -213,13 +303,17 @@ class PpapPackageController extends Controller
         $file->delete();
 
         // Clear legacy column if no files left
-        if ($element->files()->count() === 0) {
+        if ($element && $element->files()->count() === 0) {
             $element->update(['file_path' => null, 'file_name' => null]);
         }
 
         $this->auditService->log('deleted', 'PpapElementFile', $file->id, null, 'PPAP Vault Document removed');
 
-        return redirect()->route('ppap.show', $ppapId)->with('success', 'Vault document removed.');
+        if ($ppapId) {
+            return redirect()->route('ppap.show', $ppapId)->with('success', 'Vault document removed.');
+        }
+
+        return redirect()->back()->with('success', 'Vault document removed.');
     }
 
     public function previewElementFile(PpapElement $element)
@@ -278,6 +372,7 @@ class PpapPackageController extends Controller
                     ->first();
 
                 if ($element) {
+                    $sha256 = hash_file('sha256', $file->getRealPath());
                     $path = $file->store('ppap_elements', 'public');
                     
                     // Single file update
@@ -293,8 +388,11 @@ class PpapPackageController extends Controller
                         'file_path' => $path,
                         'file_name' => $file->getClientOriginalName(),
                         'file_size' => $file->getSize(),
+                        'sha256' => $sha256,
                         'document_tag' => $item['document_tag'] ?? 'General Document',
                         'expiration_date' => $item['expiration_date'] ?? null,
+                        'approval_status' => $item['status'] ?? 'submitted',
+                        'audit_remarks' => $item['comments'] ?? 'Batch vaulted document',
                         'uploaded_by' => auth()->id(),
                     ]);
 

@@ -15,7 +15,7 @@
     detection: {{ old('detection', 3) }},
     get rpn() { return this.severity * this.occurrence * this.detection; }
 }">
-    <x-card header="AIAG Design Risk Analysis &amp; RPN Calculator">
+    <x-card header="AIAG Design Risk Analysis & RPN Calculator">
         <form action="{{ route('dfmea.revisions.store', $dfmea) }}" method="POST" class="space-y-6">
             @csrf
 
@@ -82,7 +82,7 @@
             </div>
 
             <div>
-                <label for="recommended_actions" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Recommended Actions &amp; Controls</label>
+                <label for="recommended_actions" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Recommended Actions & Controls</label>
                 <textarea id="recommended_actions" name="recommended_actions" rows="3" placeholder="e.g. Increase fillet radius from 1.5mm to 3.0mm; re-run FEA fatigue simulation." class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs text-slate-200 focus:outline-none focus:border-blue-500">{{ old('recommended_actions') }}</textarea>
             </div>
 

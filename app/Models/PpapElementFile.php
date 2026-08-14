@@ -17,13 +17,22 @@ class PpapElementFile extends Model
         'file_path',
         'file_name',
         'file_size',
+        'sha256',
         'document_tag',
         'expiration_date',
-        'uploaded_by'
+        'uploaded_by',
+        'approval_status',
+        'audit_remarks',
+        'reviewer_id',
+        'reviewed_at',
+        'version',
+        'is_active',
     ];
 
     protected $casts = [
         'expiration_date' => 'date',
+        'reviewed_at' => 'datetime',
+        'is_active' => 'boolean',
     ];
 
     public function ppapElement(): BelongsTo
@@ -36,13 +45,55 @@ class PpapElementFile extends Model
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewer_id');
+    }
+
     public function getIsExpiredAttribute(): bool
     {
-        return $this->expiration_date ? $this->expiration_date->isPast() : false;
+        if (!$this->expiration_date) {
+            return false;
+        }
+
+        return $this->expiration_date->endOfDay()->isPast();
+    }
+
+    public function getDaysUntilExpirationAttribute(): ?int
+    {
+        if (!$this->expiration_date) {
+            return null;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($this->expiration_date->startOfDay(), false);
     }
 
     public function getExpiresSoonAttribute(): bool
     {
-        return $this->expiration_date ? ($this->expiration_date->isFuture() && $this->expiration_date->diffInDays(now()) <= 30) : false;
+        $days = $this->days_until_expiration;
+
+        return $days !== null && $days >= 0 && $days <= 30 && !$this->is_expired;
+    }
+
+    public function getFormattedSizeAttribute(): string
+    {
+        if (!$this->file_size) {
+            return '0 B';
+        }
+
+        $bytes = (int) $this->file_size;
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $i = 0;
+        while ($bytes >= 1024 && $i < count($units) - 1) {
+            $bytes /= 1024;
+            $i++;
+        }
+
+        return round($bytes, 1) . ' ' . $units[$i];
+    }
+
+    public function getShortSha256Attribute(): ?string
+    {
+        return $this->sha256 ? substr($this->sha256, 0, 10) . '...' : null;
     }
 }

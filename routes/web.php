@@ -86,6 +86,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ppap/{ppap}/elements', [PpapPackageController::class, 'manageElements'])->name('ppap.elements');
         Route::get('ppap/elements/{element}/preview', [PpapPackageController::class, 'previewElementFile'])->name('ppap.elements.preview');
         Route::get('ppap/element-files/{file}/preview', [PpapPackageController::class, 'previewVaultAttachmentFile'])->name('ppap.element-files.preview');
+        Route::get('ppap/element-files/{file}/download', [PpapPackageController::class, 'downloadElementFile'])->name('ppap.element-files.download');
+        Route::put('ppap/element-files/{file}', [PpapPackageController::class, 'updateElementFile'])->name('ppap.element-files.update');
+        Route::post('ppap/element-files/{file}/audit', [PpapPackageController::class, 'auditElementFile'])->name('ppap.element-files.audit');
         Route::put('ppap/{ppap}/elements/{element}', [PpapPackageController::class, 'updateElement'])->name('ppap.elements.update');
         Route::delete('ppap/element-files/{file}', [PpapPackageController::class, 'deleteElementFile'])->name('ppap.element-files.destroy');
         Route::post('ppap/{ppap}/batch-vault', [PpapPackageController::class, 'batchVaultElements'])->name('ppap.batch-vault');

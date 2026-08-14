@@ -57,7 +57,7 @@
             </div>
 
             <div>
-                <label for="notes" class="block text-sm font-medium text-slate-300 mb-1">Customer Notes &amp; Quality Specifications</label>
+                <label for="notes" class="block text-sm font-medium text-slate-300 mb-1">Customer Notes & Quality Specifications</label>
                 <textarea id="notes" name="notes" rows="3" placeholder="Special customer quality requirements..." class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm">{{ old('notes') }}</textarea>
             </div>
 

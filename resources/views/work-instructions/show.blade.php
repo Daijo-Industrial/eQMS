@@ -37,7 +37,7 @@
 <x-rejection-banner :approvable="$workInstruction" />
 
 <div class="space-y-6">
-    <x-card header="Work Instruction Overview &amp; Traceability">
+    <x-card header="Work Instruction Overview & Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
             <div>
                 <dt class="text-xs font-medium text-slate-400 uppercase tracking-wider">Part Number</dt>
@@ -141,7 +141,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label for="safety_notes" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Safety &amp; PPE Precautions</label>
+                <label for="safety_notes" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Safety & PPE Precautions</label>
                 <x-input id="safety_notes" name="safety_notes" placeholder="e.g. Wear cut-resistant gloves & safety glasses" class="w-full" />
             </div>
             <div>

@@ -15,7 +15,7 @@
     detection: {{ old('detection', 3) }},
     get rpn() { return this.severity * this.occurrence * this.detection; }
 }">
-    <x-card header="AIAG Process Risk Evaluation &amp; RPN Calculator">
+    <x-card header="AIAG Process Risk Evaluation & RPN Calculator">
         <form action="{{ route('pfmea.revisions.store', $pfmea) }}" method="POST" class="space-y-6">
             @csrf
 

@@ -26,7 +26,7 @@
             </div>
 
             <div>
-                <label for="description" class="block text-sm font-medium text-slate-300 mb-1">Description &amp; Scope</label>
+                <label for="description" class="block text-sm font-medium text-slate-300 mb-1">Description & Scope</label>
                 <textarea id="description" name="description" rows="3" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-sm">{{ old('description', $dfmea->description) }}</textarea>
             </div>
 
