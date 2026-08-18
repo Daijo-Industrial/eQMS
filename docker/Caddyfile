@@ -1,0 +1,24 @@
+{
+    frankenphp
+    order php_server before file_server
+}
+
+:80 {
+    root * /var/www/html/public
+    encode zstd gzip
+
+    # 100MB upload limit for Engineering Drawings and PPAP files
+    request_body {
+        max_size 100MB
+    }
+
+    # Cache pre-compiled Vite static assets for high performance
+    @static {
+        file
+        path /build/* *.ico *.css *.js *.gif *.jpg *.jpeg *.png *.svg *.woff *.woff2 *.ttf
+    }
+    header @static Cache-Control "public, max-age=2592000, immutable"
+
+    # Route all requests to Laravel
+    php_server
+}

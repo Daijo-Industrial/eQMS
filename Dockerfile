@@ -25,37 +25,29 @@ RUN composer install \
     --ignore-platform-reqs
 
 # ==========================================
-# Stage 3: Production Runtime (PHP 8.3 + Nginx + Supervisor)
+# Stage 3: Production Runtime (FrankenPHP + Caddy + Supervisor)
 # ==========================================
-FROM php:8.3-fpm-alpine AS runtime
+FROM dunglas/frankenphp:1-php8.3-alpine AS runtime
 
-# Install system dependencies & build tools
+# Install system utilities & supervisor
 RUN apk add --no-cache \
-    nginx \
     supervisor \
     curl \
-    libzip-dev \
-    libpng-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
-    icu-dev \
-    oniguruma-dev \
     dcron
 
-# Configure and install PHP extensions required by eQMS
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-        pdo_mysql \
-        zip \
-        gd \
-        bcmath \
-        opcache \
-        intl \
-        pcntl \
-        mbstring
+# Install PHP extensions required by eQMS
+RUN install-php-extensions \
+    pdo_mysql \
+    zip \
+    gd \
+    bcmath \
+    opcache \
+    intl \
+    pcntl \
+    mbstring
 
-# Copy Nginx, PHP, and Supervisor configuration files
-COPY docker/nginx.conf /etc/nginx/http.d/default.conf
+# Copy Caddyfile, PHP configuration, and Supervisor configuration
+COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY docker/php.ini $PHP_INI_DIR/conf.d/99-eqms.ini
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
