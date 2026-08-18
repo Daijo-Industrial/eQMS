@@ -11,7 +11,7 @@ fi
 
 # Run Database Migrations safely
 if [ "${AUTO_MIGRATE:-true}" = "true" ]; then
-    php artisan migrate --force --isolated
+    php artisan migrate --force
 fi
 
 # Link Public Storage
