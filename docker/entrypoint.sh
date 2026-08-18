@@ -1,0 +1,33 @@
+#!/bin/sh
+set -e
+
+# Setup Laravel cron scheduler
+echo "* * * * * cd /var/www/html && php artisan schedule:run >> /dev/null 2>&1" > /etc/crontabs/root
+
+# Generate Application Key if not set
+if [ -z "$APP_KEY" ]; then
+    php artisan key:generate --force
+fi
+
+# Run Database Migrations safely
+if [ "${AUTO_MIGRATE:-true}" = "true" ]; then
+    php artisan migrate --force --isolated
+fi
+
+# Link Public Storage
+if [ ! -L /var/www/html/public/storage ]; then
+    php artisan storage:link || true
+fi
+
+# Production Cache Optimization
+if [ "$APP_ENV" = "production" ] && [ "${SKIP_OPTIMIZE:-false}" != "true" ]; then
+    php artisan config:cache || true
+    php artisan route:cache || true
+    php artisan view:cache || true
+fi
+
+# Ensure correct runtime permissions
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
+
+exec "$@"
