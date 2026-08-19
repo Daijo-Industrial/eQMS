@@ -19,6 +19,13 @@
     }
     header @static Cache-Control "public, max-age=2592000, immutable"
 
-    # Route all requests to Laravel
-    php_server
+    # Serve static files directly, hide sensitive files
+    file_server {
+        hide .env .git
+    }
+
+    # Route all requests to Laravel via Octane / FrankenPHP worker
+    php_server {
+        resolve_root_symlink
+    }
 }

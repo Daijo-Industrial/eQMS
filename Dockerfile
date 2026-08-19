@@ -29,6 +29,11 @@ RUN composer install \
 # ==========================================
 FROM dunglas/frankenphp:1-php8.3-alpine AS runtime
 
+# FrankenPHP / Caddy runtime configuration
+ENV SERVER_NAME=:80
+ENV XDG_CONFIG_HOME=/var/www/html/config
+ENV XDG_DATA_HOME=/var/www/html/data
+
 # Install system utilities & supervisor
 RUN apk add --no-cache \
     supervisor \
@@ -65,7 +70,7 @@ COPY --from=vendor /app/vendor ./vendor
 # Copy pre-compiled Vite assets from Stage 1
 COPY --from=frontend /app/public/build ./public/build
 
-# Setup storage and cache permissions
+# Setup storage, cache, and Caddy data permissions
 RUN mkdir -p \
         storage/framework/cache/data \
         storage/framework/sessions \
@@ -73,7 +78,9 @@ RUN mkdir -p \
         storage/app/public \
         storage/logs \
         bootstrap/cache \
-    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+        config \
+        data \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/config /var/www/html/data \
     && chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 # Expose HTTP port

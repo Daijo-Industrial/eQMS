@@ -4,6 +4,9 @@ set -e
 # Setup Laravel cron scheduler
 echo "* * * * * cd /var/www/html && php artisan schedule:run >> /dev/null 2>&1" > /etc/crontabs/root
 
+# Ensure Caddy runtime data directories exist
+mkdir -p /var/www/html/config /var/www/html/data
+
 # Generate Application Key if not set
 if [ -z "$APP_KEY" ]; then
     php artisan key:generate --force
@@ -27,7 +30,7 @@ if [ "$APP_ENV" = "production" ] && [ "${SKIP_OPTIMIZE:-false}" != "true" ]; the
 fi
 
 # Ensure correct runtime permissions
-chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/config /var/www/html/data
 chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
 
 exec "$@"
