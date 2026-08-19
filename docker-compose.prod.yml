@@ -3,11 +3,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: ${DOCKER_IMAGE:-ghcr.io/raymondlay023/eqms:latest}
+    image: ${DOCKER_IMAGE}
     container_name: eqms-app
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-8080}:80"
+      - "${APP_PORT}:80"
     env_file:
       - .env
     volumes:
@@ -29,10 +29,10 @@ services:
       - "${FORWARD_DB_PORT:-3309}:3306"
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-name-resolve
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-RootSecurePass123!}
-      MYSQL_DATABASE: ${DB_DATABASE:-eqms_db}
-      MYSQL_USER: ${DB_USERNAME:-eqms_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-EqmsSecurePass123!}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
     volumes:
       - /volume1/docker/eqms/mysql:/var/lib/mysql
     networks:
