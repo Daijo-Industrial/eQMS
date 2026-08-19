@@ -1,54 +1,60 @@
-<section class="space-y-6">
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Delete Account') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+<section class="space-y-4">
+    <div class="p-4 bg-rose-500/10 border border-rose-500/20 rounded-lg">
+        <p class="text-sm text-slate-300">
+            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please ensure you have saved any necessary information.') }}
         </p>
-    </header>
+    </div>
 
-    <x-danger-button
-        x-data=""
-        x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
-    >{{ __('Delete Account') }}</x-danger-button>
+    <div>
+        <x-button
+            type="button"
+            variant="danger"
+            x-data=""
+            x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
+        >
+            {{ __('Delete Account') }}
+        </x-button>
+    </div>
 
-    <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable>
-        <form method="post" action="{{ route('profile.destroy') }}" class="p-6">
+    <x-modal name="confirm-user-deletion" :show="$errors->userDeletion->isNotEmpty()" focusable title="Confirm Account Deletion">
+        <form method="post" action="{{ route('profile.destroy') }}" class="p-6 space-y-4 text-left">
             @csrf
             @method('delete')
 
-            <h2 class="text-lg font-medium text-gray-900">
-                {{ __('Are you sure you want to delete your account?') }}
-            </h2>
-
-            <p class="mt-1 text-sm text-gray-600">
-                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.') }}
-            </p>
-
-            <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
-
-                <x-text-input
-                    id="password"
-                    name="password"
-                    type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
-                />
-
-                <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />
+            <div class="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg">
+                <p class="text-sm text-rose-300 font-medium">
+                    {{ __('Are you sure you want to permanently delete your account?') }}
+                </p>
+                <p class="text-xs text-slate-400 mt-1">
+                    {{ __('Please enter your current password below to confirm this action.') }}
+                </p>
             </div>
 
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
-                    {{ __('Cancel') }}
-                </x-secondary-button>
+            <div>
+                <label for="delete_account_password" class="block text-sm font-medium text-slate-300 mb-1">
+                    {{ __('Password') }} <span class="text-rose-500">*</span>
+                </label>
+                <input
+                    id="delete_account_password"
+                    name="password"
+                    type="password"
+                    class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg focus:ring-rose-500 focus:border-rose-500 block p-2.5 sm:text-sm placeholder-slate-500 transition-colors"
+                    placeholder="{{ __('Enter your current password') }}"
+                    required
+                />
+                @if($errors->userDeletion->get('password'))
+                    <p class="mt-1 text-sm text-rose-500">{{ $errors->userDeletion->first('password') }}</p>
+                @endif
+            </div>
 
-                <x-danger-button class="ms-3">
-                    {{ __('Delete Account') }}
-                </x-danger-button>
+            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-700/50">
+                <x-button type="button" variant="secondary" x-on:click="$dispatch('close-modal', 'confirm-user-deletion')">
+                    {{ __('Cancel') }}
+                </x-button>
+
+                <x-button type="submit" variant="danger">
+                    {{ __('Confirm Deletion') }}
+                </x-button>
             </div>
         </form>
     </x-modal>

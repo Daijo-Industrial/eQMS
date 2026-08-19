@@ -18,7 +18,11 @@ class ProfileTest extends TestCase
             ->actingAs($user)
             ->get('/profile');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertSeeText('User Profile')
+            ->assertSeeText('Profile Information')
+            ->assertSeeText('Update Password')
+            ->assertSeeText('Delete Account');
     }
 
     public function test_profile_information_can_be_updated(): void

@@ -1,45 +1,64 @@
 <section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Profile Information') }}
-        </h2>
-
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __("Update your account's profile information and email address.") }}
-        </p>
-    </header>
+    <p class="text-sm text-slate-400 mb-6">
+        {{ __("Update your account's profile information and email address.") }}
+    </p>
 
     <form id="send-verification" method="post" action="{{ route('verification.send') }}">
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" class="space-y-6">
         @csrf
         @method('patch')
 
         <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" required autofocus autocomplete="name" />
-            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            <label for="name" class="block text-sm font-medium text-slate-300 mb-1">
+                {{ __('Name') }} <span class="text-rose-500">*</span>
+            </label>
+            <input 
+                id="name" 
+                name="name" 
+                type="text" 
+                class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 sm:text-sm placeholder-slate-500 transition-colors" 
+                value="{{ old('name', $user->name) }}" 
+                required 
+                autofocus 
+                autocomplete="name" 
+            />
+            @if($errors->get('name'))
+                <p class="mt-1 text-sm text-rose-500">{{ $errors->first('name') }}</p>
+            @endif
         </div>
 
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" name="email" type="email" class="mt-1 block w-full" :value="old('email', $user->email)" required autocomplete="username" />
-            <x-input-error class="mt-2" :messages="$errors->get('email')" />
+            <label for="email" class="block text-sm font-medium text-slate-300 mb-1">
+                {{ __('Email') }} <span class="text-rose-500">*</span>
+            </label>
+            <input 
+                id="email" 
+                name="email" 
+                type="email" 
+                class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2.5 sm:text-sm placeholder-slate-500 transition-colors" 
+                value="{{ old('email', $user->email) }}" 
+                required 
+                autocomplete="username" 
+            />
+            @if($errors->get('email'))
+                <p class="mt-1 text-sm text-rose-500">{{ $errors->first('email') }}</p>
+            @endif
 
             @if ($user instanceof \Illuminate\Contracts\Auth\MustVerifyEmail && ! $user->hasVerifiedEmail())
-                <div>
-                    <p class="text-sm mt-2 text-gray-800">
+                <div class="mt-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+                    <p class="text-sm text-amber-400">
                         {{ __('Your email address is unverified.') }}
 
-                        <button form="send-verification" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                        <button form="send-verification" class="underline text-sm text-amber-300 hover:text-amber-200 ml-1 font-medium focus:outline-none">
                             {{ __('Click here to re-send the verification email.') }}
                         </button>
                     </p>
 
                     @if (session('status') === 'verification-link-sent')
-                        <p class="mt-2 font-medium text-sm text-green-600">
+                        <p class="mt-2 font-medium text-sm text-emerald-400">
                             {{ __('A new verification link has been sent to your email address.') }}
                         </p>
                     @endif
@@ -47,17 +66,24 @@
             @endif
         </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        <div class="flex items-center gap-4 pt-2">
+            <x-button type="submit" variant="primary">
+                {{ __('Save Changes') }}
+            </x-button>
 
             @if (session('status') === 'profile-updated')
                 <p
                     x-data="{ show: true }"
                     x-show="show"
                     x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
-                >{{ __('Saved.') }}</p>
+                    x-init="setTimeout(() => show = false, 3000)"
+                    class="text-sm font-medium text-emerald-400 flex items-center gap-1"
+                >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                    </svg>
+                    {{ __('Saved.') }}
+                </p>
             @endif
         </div>
     </form>
