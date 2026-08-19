@@ -31,7 +31,9 @@ jobs:
         run: composer install --prefer-dist --no-interaction --no-progress
 
       - name: Setup Environment
-        run: cp .env.example .env.testing
+        run: |
+          cp .env.example .env
+          php artisan key:generate
 
       - name: Run Tests
         run: php artisan test
