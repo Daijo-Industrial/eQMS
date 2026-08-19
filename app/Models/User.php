@@ -53,6 +53,10 @@ class User extends Authenticatable
      */
     public function hasRole(string $role): bool
     {
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->contains('name', $role);
+        }
+
         return $this->roles()->where('name', $role)->exists();
     }
 
@@ -61,6 +65,10 @@ class User extends Authenticatable
      */
     public function hasAnyRole(array $roles): bool
     {
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->whereIn('name', $roles)->isNotEmpty();
+        }
+
         return $this->roles()->whereIn('name', $roles)->exists();
     }
 
