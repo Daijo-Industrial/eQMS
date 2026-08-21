@@ -1,58 +1,108 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# eQMS — Enterprise Quality Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+An enterprise Quality & Engineering Management System built for **PT Daijo Industrial**. Manages manufacturing quality processes compliant with **IATF 16949 / ISO 9001**, including APQP / PPAP Level 1–5 Tracking, 4M Engineering Change Requests (ECR/ECN), Technical Drawing Revision Vaulting, Industrial Authoring, and Supplier Submissions.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Core Modules
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. Engineering Change Requests & Deviation Control (4M ECR / ECN)
+* **4M Change Taxonomy**: Evaluates and records change impacts across Man, Machine, Material, and Method before/after deltas.
+* **Customer EO / Logbook Integration**: Cross-references internal engineering changes with Customer Engineering Orders (EO).
+* **Temporary Deviations**: Supports temporary deviations with lot-quantity capping and expiry milestones.
+* **Downstream Propagation**: Automatically updates linked downstream documents (PFD, CP, WI) upon approval.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 2. Engineering Drawings & Revision Control
+* **Document Numbering & Revision Tracking**: Full revision history with draft, pending approval, released, and rejected states.
+* **Multi-Revision Vaulting & Previews**: Inline PDF/image previewing with 100MB upload capacity.
+* **Characteristics Management**: Manage critical-to-quality (CTQ) and key characteristics attached to drawings.
 
-## Learning Laravel
+### 3. 18-Element APQP / PPAP Quality Vault
+* **Complete AIAG / VDA 18-Element Matrix**: Design Records, DFMEA, Process Flow, Control Plan, Initial Sample Inspection Report, PSW, and more.
+* **Multi-File Vaulting & Integrity**: SHA-256 checksum hashing for tamper evidence, expiration alert tracking, and file-level audit signoffs.
+* **Batch Document Ingestion**: Bulk-upload legacy PDF certificates, test reports, and inspection records.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 4. Industrial Authoring Suite
+* **DFMEA / PFMEA**: Dynamic Risk Priority Number (RPN = Severity × Occurrence × Detection) authoring with revision histories.
+* **Process Flow Diagram (PFD)**: Step-by-step manufacturing operation authoring.
+* **Control Plans (CP)**: Machine, process characteristic, specification, and sampling frequency management.
+* **Work Instructions (SOP / WI)**: Visual work instruction authoring with draft locking mechanisms.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 5. Role-Based Workflow & Multi-Tier Approvals
+* **Configurable Approval Workflows**: Role-specific approval gates (Engineering Lead, Quality Manager, Plant General Manager).
+* **Rejection Feedback Loop**: Rejection feedback notes with one-click reopening to draft for iterative authoring.
+* **Supplier Submission Portal**: External supplier portal for initial PPAP evidence uploads and review tracking.
+* **IATF 16949 Audit Trail**: Immutable event logging on all create, edit, approval, and archive actions.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+## Architecture & Performance
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+* **Runtime**: FrankenPHP Worker Mode with Laravel Octane for sub-25ms Time to First Byte (TTFB).
+* **Containerization**: Multi-stage Docker image combining frontend build, Composer dependencies, FrankenPHP runtime, and background queue workers.
+* **CI/CD Pipeline**: GitHub Actions runs test suites and publishes container images to GitHub Container Registry (`ghcr.io`), while Watchtower manages automated zero-downtime updates on the NAS.
+
+---
+
+## Local Development (Laravel Sail)
+
+### Prerequisites
+* Docker Engine / Docker Desktop
+* Git
+
+### Installation
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repository and setup environment
+git clone https://github.com/raymondlay023/eqms.git
+cd eqms
+cp .env.example .env
 
-php artisan boost:install
+# 2. Start Sail environment
+./vendor/bin/sail up -d
+
+# 3. Install dependencies
+./vendor/bin/sail composer install
+./vendor/bin/sail npm install
+
+# 4. Initialize database and compile assets
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate:fresh --seed
+./vendor/bin/sail npm run build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Application URL: `http://localhost`
 
-## Contributing
+### Demo User Accounts
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Role | Email | Password | Scope |
+|---|---|---|---|
+| System Admin | `admin@eqms.local` | `password` | Full system access & role management |
+| Engineering Lead | `engineer@eqms.local` | `password` | Parts, Drawings, ECR/ECN, DFMEA |
+| Quality Engineer | `quality@eqms.local` | `password` | PPAP Quality Vault, Control Plans, Approvals |
+| Production Manager | `production@eqms.local` | `password` | Work Instructions, Deviations, Approvals |
+| External Supplier | `supplier@eqms.local` | `password` | Supplier Portal & Submissions |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Testing
 
-## Security Vulnerabilities
+```bash
+./vendor/bin/sail test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+* **107 Automated Tests**
+* **611 Assertions**
+* **100% Pass Rate**
+
+---
+
+## Production Deployment
+
+For deploying to Synology NAS (Container Manager) with FrankenPHP Octane Worker Mode and Watchtower auto-deployments, see the [Synology NAS Deployment Guide](synology_nas_deployment_guide.md).
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Proprietary enterprise software developed for **PT Daijo Industrial**. All rights reserved.
