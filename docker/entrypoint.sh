@@ -27,7 +27,11 @@ if [ "$APP_ENV" = "production" ] && [ "${SKIP_OPTIMIZE:-false}" != "true" ]; the
     php artisan config:cache || true
     php artisan route:cache || true
     php artisan view:cache || true
+    php artisan event:cache || true
 fi
+
+# Ensure default Octane workers count if not provided
+export OCTANE_WORKERS="${OCTANE_WORKERS:-4}"
 
 # Ensure correct runtime permissions
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/config /var/www/html/data

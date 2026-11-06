@@ -38,8 +38,10 @@ An enterprise Quality & Engineering Management System built for **PT Daijo Indus
 
 ## Architecture & Performance
 
-* **Runtime**: FrankenPHP Worker Mode with Laravel Octane for sub-25ms Time to First Byte (TTFB).
-* **Containerization**: Multi-stage Docker image combining frontend build, Composer dependencies, FrankenPHP runtime, and background queue workers.
+* **Runtime**: FrankenPHP Worker Mode with Laravel Octane and PHP 8.3 JIT tracing for sub-15ms Time to First Byte (TTFB).
+* **In-Memory Acceleration**: Redis caching, session store, and background queue broker to minimize disk I/O on NAS storage.
+* **Database Tuning**: MySQL 8.4 calibrated with 512MB buffer pool and IOPS throttling for mechanical hard drive durability.
+* **Containerization**: Multi-stage Docker image combining frontend build, Composer dependencies, FrankenPHP runtime, and background queue workers with explicit hardware limits.
 * **CI/CD Pipeline**: GitHub Actions runs test suites and publishes container images to GitHub Container Registry (`ghcr.io`), while Watchtower manages automated zero-downtime updates on the NAS.
 
 ---

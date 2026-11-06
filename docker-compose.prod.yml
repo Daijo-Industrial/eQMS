@@ -18,6 +18,16 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '2.50'
+          memory: 1536M
+        reservations:
+          memory: 512M
+    mem_limit: 1536m
     networks:
       - eqms-net
 
@@ -27,7 +37,19 @@ services:
     restart: unless-stopped
     ports:
       - "${FORWARD_DB_PORT:-3309}:3306"
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --skip-name-resolve --innodb-flush-log-at-trx-commit=2 --innodb-buffer-pool-size=256M --innodb-log-buffer-size=16M
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --skip-name-resolve
+      --innodb-flush-log-at-trx-commit=2
+      --innodb-buffer-pool-size=512M
+      --innodb-log-buffer-size=32M
+      --innodb-redo-log-capacity=128M
+      --innodb-io-capacity=100
+      --innodb-io-capacity-max=200
+      --table-open-cache=2000
+      --table-definition-cache=1000
+      --max-connections=100
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_DATABASE}
@@ -35,14 +57,44 @@ services:
       MYSQL_PASSWORD: ${DB_PASSWORD}
     volumes:
       - /volume1/docker/eqms/mysql:/var/lib/mysql
-    networks:
-      - eqms-net
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.50'
+          memory: 1024M
+        reservations:
+          memory: 512M
+    mem_limit: 1024m
+    networks:
+      - eqms-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: eqms-redis
+    restart: unless-stopped
+    command: redis-server --appendonly no --save "" --maxmemory 128mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 128M
+        reservations:
+          memory: 32M
+    mem_limit: 128m
+    networks:
+      - eqms-net
 
   watchtower:
     image: containrrr/watchtower:latest
@@ -56,6 +108,14 @@ services:
       - WATCHTOWER_LABEL_ENABLE=true
       - REPO_USER=${GHCR_USERNAME:-}
       - REPO_PASS=${GHCR_PAT:-}
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+        reservations:
+          memory: 32M
+    mem_limit: 128m
     networks:
       - eqms-net
 

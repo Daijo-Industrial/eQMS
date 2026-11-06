@@ -43,6 +43,7 @@ RUN apk add --no-cache \
 # Install PHP extensions required by eQMS
 RUN install-php-extensions \
     pdo_mysql \
+    redis \
     zip \
     gd \
     bcmath \
