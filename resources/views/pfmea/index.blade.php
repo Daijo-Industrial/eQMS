@@ -20,20 +20,20 @@
             @php
                 $latestRev = $pfmea->revisions?->last();
                 $maxRpn = $pfmea->revisions?->max('rpn');
-                $rpnColor = $maxRpn > 100 ? 'text-rose-400 font-bold' : ($maxRpn > 50 ? 'text-amber-400 font-semibold' : ($maxRpn > 0 ? 'text-emerald-400 font-medium' : 'text-slate-500 font-normal'));
+                $rpnColor = $maxRpn > 100 ? 'text-rose-600 dark:text-rose-400 font-bold' : ($maxRpn > 50 ? 'text-amber-600 dark:text-amber-400 font-semibold' : ($maxRpn > 0 ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-500 font-normal'));
             @endphp
             <tr class="hover:bg-slate-700/30 transition-colors">
-                <td class="px-6 py-4 text-sm font-semibold text-slate-100">
-                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-400 hover:underline block">
+                <td class="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-600 dark:text-blue-400 hover:underline block">
                         {{ $pfmea->document_number ?? ('PFMEA-' . str_pad($pfmea->id, 4, '0', STR_PAD_LEFT)) }}
                     </a>
-                    <span class="text-xs text-slate-400 font-normal truncate block max-w-xs" title="{{ $pfmea->title ?? '' }}">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 font-normal truncate block max-w-xs" title="{{ $pfmea->title ?? '' }}">
                         {{ $pfmea->title ?? 'Process Risk Analysis' }}
                     </span>
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300">
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300">
                     @if($pfmea->part)
-                        <a href="{{ route('parts.show', $pfmea->part) }}" class="text-slate-200 hover:text-blue-400 font-medium">
+                        <a href="{{ route('parts.show', $pfmea->part) }}" class="text-slate-800 dark:text-slate-200 hover:text-blue-400 font-medium">
                             {{ $pfmea->part->part_number }}
                         </a>
                         <span class="text-xs text-slate-500 block truncate max-w-xs">{{ $pfmea->part->name }}</span>
@@ -41,7 +41,7 @@
                         <span class="text-slate-500 italic">No Part</span>
                     @endif
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300 font-mono">
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300 font-mono">
                     {{ $latestRev ? $latestRev->revision : 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm font-mono {{ $rpnColor }}">
@@ -58,14 +58,14 @@
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">
-                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-400 hover:text-blue-300 font-semibold">
+                    <a href="{{ route('pfmea.show', $pfmea) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-300 font-semibold">
                         View PFMEA
                     </a>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="6" class="px-6 py-8 text-center text-slate-400">
+                <td colspan="6" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                     <x-empty-state 
                         title="No PFMEAs Created" 
                         message="Create a Process FMEA to analyze manufacturing risks."
@@ -76,7 +76,7 @@
     </x-data-table>
 
     @if(isset($pfmeas) && method_exists($pfmeas, 'hasPages') && $pfmeas->hasPages())
-        <div class="px-6 py-4 border-t border-slate-700/50">
+        <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700/50">
             {{ $pfmeas->links() }}
         </div>
     @endif

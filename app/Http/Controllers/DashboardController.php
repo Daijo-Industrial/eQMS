@@ -47,11 +47,43 @@ class DashboardController extends Controller
             ]);
         }
 
-        // 2. Internal Roles (Admin, Engineering, Quality Engineer, Production)
-        $pendingApprovalsCount = $approvalService->getPendingForUser($user)->count();
+        // 2. Production Floor Role Specific Data
+        $isProductionOnly = $user && $user->hasRole('production') && ! $user->hasAnyRole(['admin', 'engineering', 'quality_engineer']);
+        if ($isProductionOnly) {
+            $releasedParts = Part::with(['customer', 'revisions' => fn ($q) => $q->where('state', \App\Enums\RevisionState::RELEASED->value)])
+                ->whereHas('revisions', fn ($q) => $q->where('state', \App\Enums\RevisionState::RELEASED->value))
+                ->latest('updated_at')
+                ->take(10)
+                ->get();
+
+            $workInstructions = \App\Models\WorkInstruction::with('part')
+                ->orderByDesc('locked')
+                ->latest('updated_at')
+                ->take(10)
+                ->get();
+
+            $kpis = [
+                'total_parts' => $releasedParts->count(),
+                'locked_work_instructions' => \App\Models\WorkInstruction::where('locked', true)->count(),
+                'active_work_instructions' => \App\Models\WorkInstruction::where('locked', false)->where('status', 'active')->count(),
+            ];
+
+            return view('dashboard', [
+                'roleType' => 'production',
+                'kpis' => $kpis,
+                'releasedParts' => $releasedParts,
+                'workInstructions' => $workInstructions,
+                'recentAudits' => collect(),
+            ]);
+        }
+
+        // 3. Internal Roles (Admin, Engineering, Quality Engineer)
+        $pendingApprovals = $approvalService->getPendingForUser($user);
+        $pendingApprovalsCount = $pendingApprovals->count();
 
         $kpis = [
             'total_parts' => Part::count(),
+            'released_parts' => \App\Models\PartRevision::where('state', \App\Enums\RevisionState::RELEASED->value)->count(),
             'pending_approvals' => $pendingApprovalsCount,
             'active_change_requests' => ChangeRequest::whereIn('status', ['open', 'pending', 'under_review'])->count(),
             'ppap_status' => PpapPackage::selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status'),
@@ -63,6 +95,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'roleType' => 'internal',
             'kpis' => $kpis,
+            'pendingApprovals' => $pendingApprovals->take(5),
             'recentAudits' => $recentAudits,
         ]);
     }

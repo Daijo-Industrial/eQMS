@@ -19,8 +19,8 @@
             <x-textarea id="changes" name="changes" label="Change Description / Reason" rows="4" required>{{ old('changes') }}</x-textarea>
 
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1">New Drawing File (PDF, DWG, DXF)</label>
-                <input type="file" name="file" required class="block w-full text-sm text-slate-400
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">New Drawing File (PDF, DWG, DXF)</label>
+                <input type="file" name="file" required class="block w-full text-sm text-slate-500 dark:text-slate-400
                     file:mr-4 file:py-2 file:px-4
                     file:rounded-lg file:border-0
                     file:text-sm file:font-semibold

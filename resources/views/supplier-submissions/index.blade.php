@@ -23,14 +23,14 @@
     <x-data-table :headers="['ID', 'Supplier', 'PPAP Package Part', 'Revision', 'Status', 'Submitted At', 'Actions']">
         @forelse($submissions as $submission)
             <tr>
-                <td class="px-6 py-4 text-sm font-mono text-slate-400">#{{ $submission->id }}</td>
-                <td class="px-6 py-4 text-sm font-semibold text-slate-100">
+                <td class="px-6 py-4 text-sm font-mono text-slate-500 dark:text-slate-400">#{{ $submission->id }}</td>
+                <td class="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {{ $submission->supplier->name ?? 'N/A' }}
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300">
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300">
                     {{ $submission->ppapPackage->part->part_number ?? ('PPAP #' . $submission->ppap_package_id) }}
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300 font-mono">{{ $submission->revision }}</td>
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300 font-mono">{{ $submission->revision }}</td>
                 <td class="px-6 py-4 text-sm">
                     @php
                         $badgeType = match($submission->status) {
@@ -44,11 +44,11 @@
                         {{ ucfirst($submission->status) }}
                     </x-badge>
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-400">
+                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">
                     {{ $submission->submitted_at ? $submission->submitted_at->format('M d, Y H:i') : '—' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
-                    <a href="{{ route('supplier-submissions.show', $submission) }}" class="text-blue-400 hover:underline">View & Review</a>
+                    <a href="{{ route('supplier-submissions.show', $submission) }}" class="text-blue-600 dark:text-blue-400 hover:underline">View & Review</a>
                 </td>
             </tr>
         @empty

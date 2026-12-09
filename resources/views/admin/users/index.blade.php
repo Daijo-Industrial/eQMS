@@ -18,10 +18,10 @@
     <x-data-table :headers="['User Name', 'Email Address', 'Assigned Roles', 'Created Date', 'Actions']">
         @forelse($users as $user)
             <tr class="hover:bg-slate-700/30 transition-colors">
-                <td class="px-6 py-4 text-sm font-semibold text-slate-100">
+                <td class="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {{ $user->name }}
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300">
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300">
                     {{ $user->email }}
                 </td>
                 <td class="px-6 py-4 text-sm">
@@ -33,18 +33,18 @@
                         @endforelse
                     </div>
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-400">
+                <td class="px-6 py-4 text-sm text-slate-500 dark:text-slate-400">
                     {{ $user->created_at ? $user->created_at->format('M d, Y') : 'N/A' }}
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">
-                    <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-400 hover:text-blue-300 font-semibold">
+                    <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-300 font-semibold">
                         Edit Roles
                     </a>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-6 py-8 text-center text-slate-400">
+                <td colspan="5" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                     <x-empty-state 
                         title="No Users Registered" 
                         message="Add system users and assign role permissions."
@@ -55,7 +55,7 @@
     </x-data-table>
 
     @if(isset($users) && method_exists($users, 'hasPages') && $users->hasPages())
-        <div class="px-6 py-4 border-t border-slate-700/50">
+        <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700/50">
             {{ $users->links() }}
         </div>
     @endif

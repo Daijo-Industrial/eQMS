@@ -27,7 +27,7 @@
     ];
 @endphp
 
-<div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 mb-6 shadow-sm overflow-x-auto">
+<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 mb-6 shadow-sm overflow-x-auto">
     <div class="flex items-center justify-between min-w-[760px] gap-2">
         @foreach($stages as $key => $stage)
             @php
@@ -41,19 +41,19 @@
                 @else
                     <div class="flex-1 opacity-60">
                 @endif
-                    <div class="flex flex-col items-center p-2 rounded-lg transition-all {{ $isCurrent ? 'bg-slate-700 border border-blue-500/50 shadow-inner' : 'hover:bg-slate-700/50' }}">
-                        <span class="text-[10px] font-semibold uppercase tracking-wider {{ $hasRecord ? 'text-slate-300' : 'text-slate-400 group-hover:text-blue-400' }}">
+                    <div class="flex flex-col items-center p-2.5 rounded-lg transition-all {{ $isCurrent ? 'bg-blue-50 dark:bg-slate-800 border border-blue-300 dark:border-blue-500/50 shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800/60' }}">
+                        <span class="text-[10px] font-semibold uppercase tracking-wider {{ $hasRecord ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-blue-400' }}">
                             {{ $stage['label'] }}
                         </span>
-                        <div class="flex items-center gap-1 mt-1">
+                        <div class="flex items-center gap-1.5 mt-1">
                             @if($hasRecord)
-                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                                <span class="text-xs font-mono font-bold {{ $isCurrent ? 'text-blue-400' : 'text-slate-200' }}">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span class="text-xs font-mono font-bold {{ $isCurrent ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-slate-200' }}">
                                     {{ $stage['count'] }}
                                 </span>
                             @else
-                                <span class="w-2 h-2 rounded-full bg-slate-600 group-hover:bg-blue-400 transition-colors"></span>
-                                <span class="text-xs font-mono text-slate-500 group-hover:text-blue-400 transition-colors">+</span>
+                                <span class="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 group-hover:bg-blue-500 transition-colors"></span>
+                                <span class="text-xs font-mono text-slate-400 dark:text-slate-500 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">+</span>
                             @endif
                         </div>
                     </div>
@@ -64,7 +64,7 @@
                 @endif
 
                 @if(!$loop->last)
-                    <div class="px-1 text-slate-600">
+                    <div class="px-1 text-slate-300 dark:text-slate-600">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                         </svg>

@@ -20,9 +20,19 @@
 
             <x-select id="role" name="role" label="System Role" required>
                 <option value="quality_engineer" {{ old('role') == 'quality_engineer' ? 'selected' : '' }}>Quality Engineer</option>
+                <option value="engineering" {{ old('role') == 'engineering' ? 'selected' : '' }}>Engineering</option>
+                <option value="production" {{ old('role') == 'production' ? 'selected' : '' }}>Production</option>
+                <option value="supplier" {{ old('role') == 'supplier' ? 'selected' : '' }}>Supplier</option>
                 <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Administrator</option>
-                <option value="operator" {{ old('role') == 'operator' ? 'selected' : '' }}>Operator</option>
-                <option value="viewer" {{ old('role') == 'viewer' ? 'selected' : '' }}>Viewer</option>
+            </x-select>
+
+            <x-select id="supplier_id" name="supplier_id" label="Assigned Supplier (Required for Supplier Role)">
+                <option value="">— Internal / None —</option>
+                @foreach($suppliers ?? [] as $supplier)
+                    <option value="{{ $supplier->id }}" {{ old('supplier_id') == $supplier->id ? 'selected' : '' }}>
+                        {{ $supplier->name }} ({{ $supplier->code }})
+                    </option>
+                @endforeach
             </x-select>
 
             <x-input id="password" name="password" type="password" label="Password" required />

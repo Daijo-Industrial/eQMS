@@ -20,9 +20,9 @@
 @endphp
 
 @if($isRejected)
-<div class="p-5 bg-rose-500/10 border border-rose-500/30 rounded-2xl mb-6 text-slate-200 shadow-lg backdrop-blur-sm">
+<div class="p-5 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-2xl mb-6 text-slate-800 dark:text-slate-200 shadow-sm">
     <div class="flex items-start gap-4">
-        <div class="p-2.5 bg-rose-500/20 text-rose-400 rounded-xl shrink-0 mt-0.5">
+        <div class="p-2.5 bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 rounded-xl shrink-0 mt-0.5">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
@@ -30,22 +30,22 @@
         <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                    <h3 class="text-base font-semibold text-rose-300">Approval Request Rejected (Document Locked)</h3>
-                    <span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">Locked</span>
+                    <h3 class="text-base font-semibold text-rose-800 dark:text-rose-300">Approval Request Rejected (Document Locked)</h3>
+                    <span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30">Locked</span>
                 </div>
-                <span class="text-xs text-slate-400 font-medium">{{ $rejectionHistory?->created_at ? $rejectionHistory->created_at->diffForHumans() : '' }}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ $rejectionHistory?->created_at ? $rejectionHistory->created_at->diffForHumans() : '' }}</span>
             </div>
-            
-            <p class="text-xs text-slate-300 mt-1">
-                Rejected by <strong class="text-slate-100">{{ $rejectionHistory?->user?->name ?? 'Quality Reviewer' }}</strong>
+
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                Rejected by <strong class="text-slate-900 dark:text-slate-100">{{ $rejectionHistory?->user?->name ?? 'Quality Reviewer' }}</strong>
             </p>
 
-            <div class="mt-3 text-xs bg-slate-900/90 p-3 rounded-xl border border-slate-700/60 text-slate-200 italic font-sans leading-relaxed">
+            <div class="mt-3 text-xs bg-white dark:bg-slate-900/90 p-3 rounded-xl border border-rose-200 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 italic font-sans leading-relaxed">
                 "{{ $rejectionHistory?->reason ?: ($rejectionHistory?->comments ?: 'No rejection comments provided.') }}"
             </div>
 
-            <p class="text-xs text-slate-400 mt-3">
-                This document is locked in <strong class="text-rose-400">Rejected</strong> status. You can return it to Draft to revise it, move it to trash, or contact an administrator to purge it.
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-3">
+                This document is locked in <strong class="text-rose-600 dark:text-rose-400">Rejected</strong> status. You can return it to Draft to revise it, move it to trash, or contact an administrator to purge it.
             </p>
 
             <!-- Action Buttons for Rejected State -->

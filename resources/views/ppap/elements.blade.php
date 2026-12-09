@@ -12,11 +12,11 @@
 <x-card>
     <div class="space-y-6">
         @forelse($ppap->elements as $element)
-            <div class="p-4 border border-slate-700 rounded-lg bg-slate-800/50 space-y-4">
+            <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800/50 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
-                        <h3 class="text-base font-semibold text-slate-100">{{ $element->element_name }}</h3>
-                        <p class="text-xs text-slate-400">Element #{{ $element->element_number ?? $loop->iteration }}</p>
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ $element->element_name }}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Element #{{ $element->element_number ?? $loop->iteration }}</p>
                     </div>
                     <div>
                         @if($element->status === 'approved')
@@ -45,10 +45,10 @@
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-slate-300 mb-1">Attachment File</label>
-                        <input type="file" name="file" class="block w-full text-xs text-slate-400 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer" />
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Attachment File</label>
+                        <input type="file" name="file" class="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer" />
                         @if($element->file_path)
-                            <a href="{{ Storage::url($element->file_path) }}" target="_blank" class="text-xs text-blue-400 hover:underline mt-1 inline-block">View Current File</a>
+                            <a href="{{ Storage::url($element->file_path) }}" target="_blank" class="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1 inline-block">View Current File</a>
                         @endif
                     </div>
 
@@ -62,7 +62,7 @@
                 </form>
             </div>
         @empty
-            <div class="text-center py-8 text-slate-400">
+            <div class="text-center py-8 text-slate-500 dark:text-slate-400">
                 No PPAP elements configured for this package.
             </div>
         @endforelse

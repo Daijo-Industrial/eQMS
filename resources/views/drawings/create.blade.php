@@ -11,13 +11,13 @@
 
 <div class="max-w-2xl">
     @if($errors->any())
-        <div class="mb-6 p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-sm flex items-start space-x-3">
-            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <div class="mb-6 p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-600 dark:text-rose-400 text-sm flex items-start space-x-3">
+            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 01-18 0zm-9 3.75h.008v.008H12v-.008z" />
             </svg>
             <div>
                 <h4 class="font-semibold text-rose-300 mb-1">Please fix the following validation errors:</h4>
-                <ul class="list-disc list-inside space-y-1 text-xs text-rose-400">
+                <ul class="list-disc list-inside space-y-1 text-xs text-rose-600 dark:text-rose-400">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -68,8 +68,8 @@
             />
 
             <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1">Drawing File (PDF, DWG, DXF)</label>
-                <input type="file" name="file" required class="block w-full text-sm text-slate-400
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Drawing File (PDF, DWG, DXF)</label>
+                <input type="file" name="file" required class="block w-full text-sm text-slate-500 dark:text-slate-400
                     file:mr-4 file:py-2 file:px-4
                     file:rounded-lg file:border-0
                     file:text-sm file:font-semibold
@@ -77,7 +77,7 @@
                     hover:file:bg-blue-500
                     cursor-pointer" />
                 @error('file')
-                    <p class="text-sm text-rose-400 mt-1">{{ $message }}</p>
+                    <p class="text-sm text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                 @enderror
             </div>
 

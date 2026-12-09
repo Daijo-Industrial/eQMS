@@ -89,7 +89,7 @@ class PartController extends Controller
         return redirect()->route('parts.index')->with('success', 'Part created successfully.');
     }
 
-    public function show(Part $part)
+    public function show(Part $part, ReleaseControlService $releaseControlService, \App\Services\DependencyGraphService $dependencyGraph)
     {
         $user = auth()->user();
         $isProductionOnly = $user && $user->hasRole('production') && ! $user->hasAnyRole(['admin', 'engineering', 'quality_engineer']);
@@ -108,11 +108,24 @@ class PartController extends Controller
             'processFlows',
             'controlPlans',
             'workInstructions',
-            'ppapPackages',
+            'ppapPackages.elements',
             'characteristics',
         ]);
 
-        return view('parts.show', compact('part'));
+        $latestRevision = $part->revisions->first();
+        if ($latestRevision) {
+            $latestRevision->initializeApqpGates();
+            $latestRevision->load('apqpGates');
+        }
+
+        $releaseReadiness = $latestRevision
+            ? $releaseControlService->canReleaseRevision($latestRevision)
+            : ['can_release' => false, 'blockers' => ['No part revision record found.']];
+
+        $dependencyGraph->syncPartChain($part);
+        $traceabilityGraph = $dependencyGraph->getDownstreamGraph('Part', $part->id);
+
+        return view('parts.show', compact('part', 'latestRevision', 'releaseReadiness', 'traceabilityGraph'));
     }
 
     public function edit(Part $part)

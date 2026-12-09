@@ -25,8 +25,9 @@ use Illuminate\Support\Facades\Route;
 require __DIR__.'/auth.php';
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    // Dashboard
+    // Dashboard & Global Search
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/search', [App\Http\Controllers\GlobalSearchController::class, 'index'])->name('search');
     Route::get('/', function () { return redirect()->route('dashboard'); });
 
     // Notifications

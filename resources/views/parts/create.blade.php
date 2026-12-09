@@ -11,13 +11,13 @@
 
 <div class="max-w-2xl">
     @if($errors->any())
-        <div class="mb-6 p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-sm flex items-start space-x-3">
-            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <div class="mb-6 p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-600 dark:text-rose-400 text-sm flex items-start space-x-3">
+            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 01-18 0zm-9 3.75h.008v.008H12v-.008z" />
             </svg>
             <div>
                 <h4 class="font-semibold text-rose-300 mb-1">Please fix the following validation errors:</h4>
-                <ul class="list-disc list-inside space-y-1 text-xs text-rose-400">
+                <ul class="list-disc list-inside space-y-1 text-xs text-rose-600 dark:text-rose-400">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -62,10 +62,10 @@
             </div>
 
             <!-- Customer & Supplier Relationships -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
                 <div>
-                    <label for="supplier_id" class="block text-xs font-medium text-slate-300 mb-1">Assigned Vendor (Supplier)</label>
-                    <select id="supplier_id" name="supplier_id" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-xs">
+                    <label for="supplier_id" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Assigned Vendor (Supplier)</label>
+                    <select id="supplier_id" name="supplier_id" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs">
                         <option value="">Select Primary Supplier</option>
                         @foreach($suppliers ?? [] as $sup)
                             <option value="{{ $sup->id }}" {{ old('supplier_id') == $sup->id ? 'selected' : '' }}>
@@ -76,8 +76,8 @@
                 </div>
 
                 <div>
-                    <label for="customer_id" class="block text-xs font-medium text-slate-300 mb-1">OEM Customer</label>
-                    <select id="customer_id" name="customer_id" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-xs">
+                    <label for="customer_id" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">OEM Customer</label>
+                    <select id="customer_id" name="customer_id" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs">
                         <option value="">Select OEM Customer</option>
                         @foreach($customers ?? [] as $cust)
                             <option value="{{ $cust->id }}" {{ old('customer_id') == $cust->id ? 'selected' : '' }}>
@@ -88,8 +88,8 @@
                 </div>
 
                 <div>
-                    <label for="customer_part_number" class="block text-xs font-medium text-slate-300 mb-1">Customer Part #</label>
-                    <input type="text" id="customer_part_number" name="customer_part_number" value="{{ old('customer_part_number') }}" placeholder="e.g. FORD-W3001-B" class="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg p-2.5 text-xs font-mono" />
+                    <label for="customer_part_number" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Customer Part #</label>
+                    <input type="text" id="customer_part_number" name="customer_part_number" value="{{ old('customer_part_number') }}" placeholder="e.g. FORD-W3001-B" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg p-2.5 text-xs font-mono" />
                 </div>
             </div>
 

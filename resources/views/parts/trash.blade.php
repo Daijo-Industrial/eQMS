@@ -31,7 +31,7 @@
 
 <x-card>
     @if($trashedParts->isEmpty())
-        <div class="py-16 text-center text-slate-400">
+        <div class="py-16 text-center text-slate-500 dark:text-slate-400">
             <svg class="mx-auto w-12 h-12 mb-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-.375c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v.375c0 .621.504 1.125 1.125 1.125z" />
             </svg>
@@ -40,8 +40,8 @@
         </div>
     @else
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-slate-300">
-                <thead class="bg-slate-900/50 text-xs uppercase text-slate-400 border-b border-slate-700/50">
+            <table class="w-full text-left text-sm text-slate-700 dark:text-slate-300">
+                <thead class="bg-white dark:bg-slate-900/50 text-xs uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/50">
                     <tr>
                         <th class="px-6 py-4 font-semibold">Part Number</th>
                         <th class="px-6 py-4 font-semibold">Name</th>
@@ -51,7 +51,7 @@
                         <th class="px-6 py-4 font-semibold text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-700/50">
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-700/50">
                     @foreach($trashedParts as $part)
                     @php
                         $orphans = array_filter([
@@ -68,10 +68,10 @@
                         $totalOrphans = array_sum($orphans);
                     @endphp
                     <tr class="hover:bg-slate-700/20 transition-colors">
-                        <td class="px-6 py-4 font-semibold text-slate-100 font-mono">{{ $part->part_number }}</td>
-                        <td class="px-6 py-4 text-slate-300">{{ $part->name }}</td>
-                        <td class="px-6 py-4 text-slate-400 text-xs">{{ $part->owner?->name ?? '—' }}</td>
-                        <td class="px-6 py-4 text-slate-400 text-xs">
+                        <td class="px-6 py-4 font-semibold text-slate-900 dark:text-slate-100 font-mono">{{ $part->part_number }}</td>
+                        <td class="px-6 py-4 text-slate-700 dark:text-slate-300">{{ $part->name }}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400 text-xs">{{ $part->owner?->name ?? '—' }}</td>
+                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400 text-xs">
                             {{ $part->deleted_at->format('Y-m-d H:i') }}
                             <span class="block text-slate-500">({{ $part->deleted_at->diffForHumans() }})</span>
                         </td>
@@ -79,7 +79,7 @@
                             @if($totalOrphans > 0)
                                 <div class="flex flex-wrap gap-1">
                                     @foreach($orphans as $label => $count)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                             {{ $count }} {{ $label }}
                                         </span>
                                     @endforeach
@@ -94,7 +94,7 @@
                                 <form action="{{ route('admin.parts.restore', $part->id) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit"
-                                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 text-emerald-400 border border-emerald-600/30 hover:bg-emerald-600/30 transition-colors"
+                                        class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 text-emerald-600 dark:text-emerald-400 border border-emerald-600/30 hover:bg-emerald-600/30 transition-colors"
                                         onclick="return confirm('Restore {{ addslashes($part->part_number) }} to its previous state?')">
                                         <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
@@ -105,7 +105,7 @@
                                 {{-- Purge --}}
                                 <button type="button"
                                     onclick="openPurgeModal({{ $part->id }}, '{{ addslashes($part->part_number) }}', {{ $totalOrphans }}, {{ json_encode($orphans) }})"
-                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/20 text-rose-400 border border-rose-600/30 hover:bg-rose-600/30 transition-colors">
+                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/20 text-rose-600 dark:text-rose-400 border border-rose-600/30 hover:bg-rose-600/30 transition-colors">
                                     <svg class="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                     </svg>
@@ -129,25 +129,25 @@
      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4"
      role="dialog" aria-modal="true" aria-labelledby="purge-modal-title">
 
-    <div class="w-full max-w-lg bg-slate-900 border border-rose-500/40 rounded-2xl shadow-2xl p-6 space-y-5">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-rose-500/40 rounded-2xl shadow-2xl p-6 space-y-5">
 
         <div class="flex items-center gap-3">
             <div class="flex-shrink-0 w-10 h-10 rounded-full bg-rose-500/20 flex items-center justify-center">
-                <svg class="w-5 h-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                 </svg>
             </div>
             <div>
                 <h2 id="purge-modal-title" class="text-base font-semibold text-rose-300">Permanent Purge — Irreversible Action</h2>
-                <p class="text-xs text-slate-400 mt-0.5">This action cannot be undone.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">This action cannot be undone.</p>
             </div>
         </div>
 
-        <div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4 space-y-2 text-sm">
-            <p class="text-slate-300">You are about to permanently delete:</p>
-            <p class="font-mono font-bold text-slate-100 text-base" id="purge-part-number-display"></p>
+        <div class="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/50 rounded-xl p-4 space-y-2 text-sm">
+            <p class="text-slate-700 dark:text-slate-300">You are about to permanently delete:</p>
+            <p class="font-mono font-bold text-slate-900 dark:text-slate-100 text-base" id="purge-part-number-display"></p>
             <div id="purge-orphan-list" class="mt-2 flex flex-wrap gap-1.5"></div>
-            <p id="purge-no-orphans" class="text-slate-400 text-xs italic hidden">No linked records will be deleted.</p>
+            <p id="purge-no-orphans" class="text-slate-500 dark:text-slate-400 text-xs italic hidden">No linked records will be deleted.</p>
         </div>
 
         <div class="text-xs text-rose-300/80 bg-rose-500/5 border border-rose-500/20 rounded-lg p-3 space-y-1">
@@ -157,7 +157,7 @@
         </div>
 
         <div>
-            <label for="purge-confirm-input" class="block text-sm font-medium text-slate-300 mb-2">
+            <label for="purge-confirm-input" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                 Type <span id="purge-confirm-label" class="font-mono text-rose-300 font-bold px-1 py-0.5 bg-rose-500/10 rounded"></span> to confirm:
             </label>
             <input
@@ -166,7 +166,7 @@
                 autocomplete="off"
                 spellcheck="false"
                 placeholder="Type exact part number…"
-                class="w-full bg-slate-800 border border-slate-600 focus:ring-2 rounded-lg px-3 py-2.5 text-sm text-slate-100 font-mono placeholder-slate-500 transition-colors outline-none"
+                class="w-full bg-white dark:bg-slate-800 border border-slate-600 focus:ring-2 rounded-lg px-3 py-2.5 text-sm text-slate-900 dark:text-slate-100 font-mono placeholder-slate-500 transition-colors outline-none"
                 oninput="onPurgeInputChange(this)"
             />
         </div>
@@ -179,7 +179,7 @@
 
         <div class="flex gap-3 pt-1">
             <button type="button" onclick="closePurgeModal()"
-                class="flex-1 px-4 py-2 rounded-lg bg-slate-700 text-slate-300 text-sm font-medium hover:bg-slate-600 transition-colors">
+                class="flex-1 px-4 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-medium hover:bg-slate-600 transition-colors">
                 Cancel
             </button>
             <button type="button" id="purge-submit-btn" disabled onclick="submitPurge()"

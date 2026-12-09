@@ -18,17 +18,17 @@
     <x-data-table :headers="['Control Plan Code / Title', 'Associated Part', 'Revision', 'Status', 'Actions']">
         @forelse($controlPlans as $plan)
             <tr class="hover:bg-slate-700/30 transition-colors">
-                <td class="px-6 py-4 text-sm font-semibold text-slate-100">
-                    <a href="{{ route('control-plans.show', $plan) }}" class="text-blue-400 hover:underline block">
+                <td class="px-6 py-4 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <a href="{{ route('control-plans.show', $plan) }}" class="text-blue-600 dark:text-blue-400 hover:underline block">
                         {{ $plan->plan_number ?? ('CP-' . str_pad($plan->id, 4, '0', STR_PAD_LEFT)) }}
                     </a>
-                    <span class="text-xs text-slate-400 font-normal truncate block max-w-xs" title="{{ $plan->title ?? '' }}">
+                    <span class="text-xs text-slate-500 dark:text-slate-400 font-normal truncate block max-w-xs" title="{{ $plan->title ?? '' }}">
                         {{ $plan->title ?? 'Production Control Plan' }}
                     </span>
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300">
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300">
                     @if($plan->part)
-                        <a href="{{ route('parts.show', $plan->part) }}" class="text-slate-200 hover:text-blue-400 font-medium">
+                        <a href="{{ route('parts.show', $plan->part) }}" class="text-slate-800 dark:text-slate-200 hover:text-blue-400 font-medium">
                             {{ $plan->part->part_number }}
                         </a>
                         <span class="text-xs text-slate-500 block truncate max-w-xs">{{ $plan->part->name }}</span>
@@ -36,7 +36,7 @@
                         <span class="text-slate-500 italic">No Part</span>
                     @endif
                 </td>
-                <td class="px-6 py-4 text-sm text-slate-300 font-mono">
+                <td class="px-6 py-4 text-sm text-slate-700 dark:text-slate-300 font-mono">
                     {{ $plan->revision ?? 'A.1' }}
                 </td>
                 <td class="px-6 py-4 text-sm">
@@ -52,14 +52,14 @@
                     @endif
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">
-                    <a href="{{ route('control-plans.show', $plan) }}" class="text-blue-400 hover:text-blue-300 font-semibold">
+                    <a href="{{ route('control-plans.show', $plan) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-300 font-semibold">
                         View Plan
                     </a>
                 </td>
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-6 py-8 text-center text-slate-400">
+                <td colspan="5" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400">
                     <x-empty-state 
                         title="No Control Plans Found" 
                         message="Create a control plan to document inspection methods and reaction plans."
@@ -70,7 +70,7 @@
     </x-data-table>
 
     @if(isset($controlPlans) && method_exists($controlPlans, 'hasPages') && $controlPlans->hasPages())
-        <div class="px-6 py-4 border-t border-slate-700/50">
+        <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700/50">
             {{ $controlPlans->links() }}
         </div>
     @endif

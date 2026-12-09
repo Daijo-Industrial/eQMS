@@ -19,11 +19,22 @@
 
             <x-input id="email" name="email" type="email" label="Email Address" value="{{ old('email', $user->email) }}" required />
 
+            @php $currentRole = $user->roles->first()?->name ?? 'quality_engineer'; @endphp
             <x-select id="role" name="role" label="System Role" required>
-                <option value="quality_engineer" {{ old('role', $user->role) == 'quality_engineer' ? 'selected' : '' }}>Quality Engineer</option>
-                <option value="admin" {{ old('role', $user->role) == 'admin' ? 'selected' : '' }}>Administrator</option>
-                <option value="operator" {{ old('role', $user->role) == 'operator' ? 'selected' : '' }}>Operator</option>
-                <option value="viewer" {{ old('role', $user->role) == 'viewer' ? 'selected' : '' }}>Viewer</option>
+                <option value="quality_engineer" {{ old('role', $currentRole) == 'quality_engineer' ? 'selected' : '' }}>Quality Engineer</option>
+                <option value="engineering" {{ old('role', $currentRole) == 'engineering' ? 'selected' : '' }}>Engineering</option>
+                <option value="production" {{ old('role', $currentRole) == 'production' ? 'selected' : '' }}>Production</option>
+                <option value="supplier" {{ old('role', $currentRole) == 'supplier' ? 'selected' : '' }}>Supplier</option>
+                <option value="admin" {{ old('role', $currentRole) == 'admin' ? 'selected' : '' }}>Administrator</option>
+            </x-select>
+
+            <x-select id="supplier_id" name="supplier_id" label="Assigned Supplier (Required for Supplier Role)">
+                <option value="">— Internal / None —</option>
+                @foreach($suppliers ?? [] as $supplier)
+                    <option value="{{ $supplier->id }}" {{ old('supplier_id', $user->supplier_id) == $supplier->id ? 'selected' : '' }}>
+                        {{ $supplier->name }} ({{ $supplier->code }})
+                    </option>
+                @endforeach
             </x-select>
 
             <div class="pt-4 flex justify-end space-x-3">
