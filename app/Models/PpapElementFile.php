@@ -18,6 +18,7 @@ class PpapElementFile extends Model
         'file_name',
         'file_size',
         'sha256',
+        'mime_type',
         'document_tag',
         'expiration_date',
         'uploaded_by',
@@ -26,12 +27,14 @@ class PpapElementFile extends Model
         'reviewer_id',
         'reviewed_at',
         'version',
+        'is_superseded',
         'is_active',
     ];
 
     protected $casts = [
         'expiration_date' => 'date',
         'reviewed_at' => 'datetime',
+        'is_superseded' => 'boolean',
         'is_active' => 'boolean',
     ];
 

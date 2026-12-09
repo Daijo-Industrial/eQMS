@@ -189,5 +189,40 @@ class WorkflowSeeder extends Seeder
                 array_merge($stepData, ['workflow_id' => $changeWorkflow->id])
             );
         }
+
+        // Standard 6-Gate APQP Lifecycle Workflow
+        $apqpWorkflow = Workflow::updateOrCreate(
+            ['name' => 'APQP 6-Gate Lifecycle'],
+            [
+                'description' => 'Configurable 6-gate APQP progression from Planning to Production Release.',
+                'trigger_entity_type' => 'PartRevision',
+                'trigger_event' => 'created',
+                'is_active' => true,
+            ]
+        );
+
+        $apqpGates = [
+            1 => ['name' => 'Gate 1: Planning', 'role' => 'engineering'],
+            2 => ['name' => 'Gate 2: Product Design', 'role' => 'engineering'],
+            3 => ['name' => 'Gate 3: Process Design', 'role' => 'quality_engineer'],
+            4 => ['name' => 'Gate 4: Product & Process Validation', 'role' => 'quality_engineer'],
+            5 => ['name' => 'Gate 5: Feedback / Assessment / Corrective Action', 'role' => 'quality_engineer'],
+            6 => ['name' => 'Gate 6: Production Release', 'role' => 'quality_engineer'],
+        ];
+
+        foreach ($apqpGates as $seq => $gate) {
+            WorkflowStep::updateOrCreate(
+                ['workflow_id' => $apqpWorkflow->id, 'sequence' => $seq],
+                [
+                    'workflow_id' => $apqpWorkflow->id,
+                    'sequence' => $seq,
+                    'name' => $gate['name'],
+                    'action_type' => 'apqp_gate',
+                    'target_entity_type' => 'PartRevision',
+                    'target_status' => 'approved',
+                    'assignee_role' => $gate['role'],
+                ]
+            );
+        }
     }
 }

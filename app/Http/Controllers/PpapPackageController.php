@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PpapPackage;
 use App\Models\PpapElement;
+use App\Models\PpapElementDefinition;
 use App\Models\PpapElementFile;
 use App\Models\Part;
 use App\Models\Supplier;
@@ -12,21 +13,30 @@ use App\Http\Requests\StorePpapElementRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Services\AuditService;
+use App\Services\DocumentStorageService;
 use App\Services\WorkflowEngine;
 
 class PpapPackageController extends Controller
 {
     protected AuditService $auditService;
     protected WorkflowEngine $workflowEngine;
+    protected DocumentStorageService $documentStorage;
 
-    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine)
-    {
+    public function __construct(
+        AuditService $auditService,
+        WorkflowEngine $workflowEngine,
+        ?DocumentStorageService $documentStorage = null
+    ) {
         $this->auditService = $auditService;
         $this->workflowEngine = $workflowEngine;
+        $this->documentStorage = $documentStorage ?? app(DocumentStorageService::class);
     }
 
     public function index(Request $request)
     {
+        $user = auth()->user();
+        $isSupplier = $user && $user->hasRole('supplier') && ! $user->isAdmin();
+
         $query = Part::with([
             'drawings', 
             'dfmeas', 
@@ -37,6 +47,10 @@ class PpapPackageController extends Controller
             'supplier', 
             'owner'
         ]);
+
+        if ($isSupplier) {
+            $query->where('supplier_id', $user->supplier_id ?? 0);
+        }
 
         if ($request->filled('search')) {
             $search = $request->input('search');
@@ -96,42 +110,22 @@ class PpapPackageController extends Controller
             'status' => 'draft',
         ]));
         
-        $standardElements = [
-            'Design Records',
-            'Engineering Change Documents',
-            'Customer Engineering Approval',
-            'Design Failure Mode and Effects Analysis (DFMEA)',
-            'Process Flow Diagram',
-            'Process Failure Mode and Effects Analysis (PFMEA)',
-            'Control Plan',
-            'Measurement System Analysis (MSA) Studies',
-            'Dimensional Results',
-            'Records of Material / Performance Test Results',
-            'Initial Process Studies (Capability Studies)',
-            'Qualified Laboratory Documentation',
-            'Appearance Approval Report (AAR)',
-            'Sample Production Parts',
-            'Master Sample',
-            'Checking Aids',
-            'Customer Specific Requirements',
-            'Part Submission Warrant (PSW)'
-        ];
-
-        foreach ($standardElements as $index => $elementName) {
+        foreach (PpapElementDefinition::activeElementsMap() as $elementKey => $elementName) {
             $ppap->elements()->create([
-                'element_type' => 'element_' . ($index + 1),
+                'element_type' => $elementKey,
                 'element_name' => $elementName,
                 'approval_status' => 'pending'
             ]);
         }
 
-        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, 'PPAP Package created with 18 standard elements');
+        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, 'PPAP Package created with configurable standard elements');
 
         return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Quality Vault initialized.');
     }
 
     public function show(PpapPackage $ppap)
     {
+        $this->authorize('view', $ppap);
         $ppap->load([
             'part.drawings', 
             'part.dfmeas', 
@@ -166,27 +160,29 @@ class PpapPackageController extends Controller
 
     public function manageElements(PpapPackage $ppap)
     {
+        $this->authorize('view', $ppap);
         $ppap->load('elements.files');
         return view('ppap.elements', compact('ppap'));
     }
 
     public function updateElement(StorePpapElementRequest $request, PpapPackage $ppap, PpapElement $element)
     {
+        $this->authorize('upload', $ppap);
+
         if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $sha256 = hash_file('sha256', $file->getRealPath());
-            $path = $file->store('ppap_elements', 'public');
-            
+            $stored = $this->documentStorage->storeControlledFile($request->file('file'), 'ppap_elements');
+
             // Legacy single-file fields update
-            $element->file_path = $path;
-            $element->file_name = $file->getClientOriginalName();
+            $element->file_path = $stored['path'];
+            $element->file_name = $stored['file_name'];
 
             // Multi-file attachment creation
             $element->files()->create([
-                'file_path' => $path,
-                'file_name' => $file->getClientOriginalName(),
-                'file_size' => $file->getSize(),
-                'sha256' => $sha256,
+                'file_path' => $stored['path'],
+                'file_name' => $stored['file_name'],
+                'file_size' => $stored['file_size'],
+                'sha256' => $stored['sha256'],
+                'mime_type' => $stored['mime_type'],
                 'document_tag' => $request->input('document_tag') ?? 'General Document',
                 'expiration_date' => $request->input('expiration_date'),
                 'approval_status' => $request->input('status') ?? $request->input('approval_status') ?? 'pending',
@@ -209,15 +205,15 @@ class PpapPackageController extends Controller
 
     public function downloadElementFile(PpapElementFile $file)
     {
-        if (!$file->file_path || !Storage::disk('public')->exists($file->file_path)) {
-            abort(404, 'Vault document not found for download.');
-        }
+        $this->authorize('view', $file->ppapElement->ppapPackage);
 
-        return Storage::disk('public')->download($file->file_path, $file->file_name);
+        return $this->documentStorage->download((string) $file->file_path, (string) $file->file_name);
     }
 
     public function updateElementFile(Request $request, PpapElementFile $file)
     {
+        $this->authorize('upload', $file->ppapElement->ppapPackage);
+
         $validated = $request->validate([
             'document_tag' => 'nullable|string|max:100',
             'expiration_date' => 'nullable|date',
@@ -226,35 +222,76 @@ class PpapPackageController extends Controller
             'replacement_file' => 'nullable|file|max:20480',
         ]);
 
-        $updateData = [
-            'document_tag' => $validated['document_tag'] ?? $file->document_tag,
-            'expiration_date' => $validated['expiration_date'] ?? $file->expiration_date,
-            'audit_remarks' => $validated['audit_remarks'] ?? $file->audit_remarks,
-        ];
-
-        if (!empty($validated['approval_status'])) {
-            $updateData['approval_status'] = $validated['approval_status'];
-        }
-
         if ($request->hasFile('replacement_file')) {
-            $repFile = $request->file('replacement_file');
-            $sha256 = hash_file('sha256', $repFile->getRealPath());
-            $path = $repFile->store('ppap_elements', 'public');
+            $stored = $this->documentStorage->storeControlledFile($request->file('replacement_file'), 'ppap_elements');
+            $fileStatus = is_object($file->approval_status) && isset($file->approval_status->value)
+                ? $file->approval_status->value
+                : (string) $file->approval_status;
 
-            // Delete old file from storage if exists
-            if (Storage::disk('public')->exists($file->file_path)) {
-                Storage::disk('public')->delete($file->file_path);
+            // Preserve immutability for approved documents: create a new versioned record and mark prior record superseded
+            if ($fileStatus === 'approved') {
+                $oldDisk = $this->documentStorage->resolveDiskForPath((string) $file->file_path);
+            if ($oldDisk) {
+                Storage::disk($oldDisk)->delete($file->file_path);
             }
 
-            $updateData['file_path'] = $path;
-            $updateData['file_name'] = $repFile->getClientOriginalName();
-            $updateData['file_size'] = $repFile->getSize();
-            $updateData['sha256'] = $sha256;
-            $updateData['version'] = ($file->version ?? 1) + 1;
-            $updateData['uploaded_by'] = auth()->id();
-        }
+            $file->update(['is_superseded' => true]);
 
-        $file->update($updateData);
+                $newVersion = PpapElementFile::create([
+                    'ppap_element_id' => $file->ppap_element_id,
+                    'file_path' => $stored['path'],
+                    'file_name' => $stored['file_name'],
+                    'file_size' => $stored['file_size'],
+                    'sha256' => $stored['sha256'],
+                    'mime_type' => $stored['mime_type'],
+                    'document_tag' => $validated['document_tag'] ?? $file->document_tag,
+                    'expiration_date' => $validated['expiration_date'] ?? $file->expiration_date,
+                    'audit_remarks' => $validated['audit_remarks'] ?? $file->audit_remarks,
+                    'approval_status' => $validated['approval_status'] ?? 'submitted',
+                    'version' => ($file->version ?? 1) + 1,
+                    'is_superseded' => false,
+                    'uploaded_by' => auth()->id(),
+                ]);
+
+                $this->auditService->log('version_created', 'PpapElementFile', $newVersion->id, (string) $newVersion->version, 'Immutable replacement version created for ' . $file->file_name);
+
+                return redirect()->back()
+                    ->with('success', 'New immutable document version created.')
+                    ->with('active_element_id', $file->ppap_element_id)
+                    ->with('active_file_id', $newVersion->id);
+            }
+
+            $oldDisk = $this->documentStorage->resolveDiskForPath((string) $file->file_path);
+            if ($oldDisk) {
+                Storage::disk($oldDisk)->delete($file->file_path);
+            }
+
+            $file->update([
+                'document_tag' => $validated['document_tag'] ?? $file->document_tag,
+                'expiration_date' => $validated['expiration_date'] ?? $file->expiration_date,
+                'audit_remarks' => $validated['audit_remarks'] ?? $file->audit_remarks,
+                'approval_status' => $validated['approval_status'] ?? $fileStatus,
+                'file_path' => $stored['path'],
+                'file_name' => $stored['file_name'],
+                'file_size' => $stored['file_size'],
+                'sha256' => $stored['sha256'],
+                'mime_type' => $stored['mime_type'],
+                'version' => ($file->version ?? 1) + 1,
+                'uploaded_by' => auth()->id(),
+            ]);
+        } else {
+            $oldDisk = $this->documentStorage->resolveDiskForPath((string) $file->file_path);
+            if ($oldDisk) {
+                Storage::disk($oldDisk)->delete($file->file_path);
+            }
+
+            $file->update([
+                'document_tag' => $validated['document_tag'] ?? $file->document_tag,
+                'expiration_date' => $validated['expiration_date'] ?? $file->expiration_date,
+                'audit_remarks' => $validated['audit_remarks'] ?? $file->audit_remarks,
+                'approval_status' => $validated['approval_status'] ?? $file->approval_status,
+            ]);
+        }
 
         $this->auditService->log('updated', 'PpapElementFile', $file->id, null, 'Vault Document metadata updated: ' . $file->file_name);
 
@@ -266,9 +303,11 @@ class PpapPackageController extends Controller
 
     public function auditElementFile(Request $request, PpapElementFile $file)
     {
+        $this->authorize('review', $file->ppapElement->ppapPackage);
+
         $validated = $request->validate([
             'approval_status' => 'required|string|in:pending,submitted,under_review,approved,rejected,waived',
-            'audit_remarks' => 'nullable|string',
+            'audit_remarks' => $request->input('approval_status') === 'rejected' ? 'required|string|min:3' : 'nullable|string',
         ]);
 
         $file->update([
@@ -302,12 +341,21 @@ class PpapPackageController extends Controller
     public function deleteElementFile(PpapElementFile $file)
     {
         $element = $file->ppapElement;
-        $ppapId = $element ? $element->ppap_package_id : null;
+        $ppap = $element?->ppapPackage;
+        $this->authorize('upload', $ppap);
 
-        if (Storage::disk('public')->exists($file->file_path)) {
-            Storage::disk('public')->delete($file->file_path);
+        $fileStatus = is_object($file->approval_status) && isset($file->approval_status->value)
+            ? $file->approval_status->value
+            : (string) $file->approval_status;
+        $elStatus = is_object($element?->approval_status) && isset($element->approval_status->value)
+            ? $element->approval_status->value
+            : (string) $element?->approval_status;
+
+        if ($fileStatus === 'approved' || $elStatus === 'approved') {
+            return redirect()->back()->with('error', 'Approved controlled documents are immutable and cannot be deleted.');
         }
 
+        $ppapId = $element ? $element->ppap_package_id : null;
         $file->delete();
 
         // Clear legacy column if no files left
@@ -330,41 +378,27 @@ class PpapPackageController extends Controller
 
     public function previewElementFile(PpapElement $element)
     {
+        $this->authorize('view', $element->ppapPackage);
+
         // Check multi-file relation first
         $vaultFile = $element->files()->latest()->first();
         $filePath = $vaultFile->file_path ?? $element->file_path;
         $fileName = $vaultFile->file_name ?? $element->file_name;
 
-        if (!$filePath || !Storage::disk('public')->exists($filePath)) {
-            abort(404, 'PPAP element vault file not found.');
-        }
-
-        $path = Storage::disk('public')->path($filePath);
-        $mimeType = Storage::disk('public')->mimeType($filePath);
-
-        return response()->file($path, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . ($fileName ?? 'element_' . $element->id . '.pdf') . '"'
-        ]);
+        return $this->documentStorage->inlinePreview((string) $filePath, (string) ($fileName ?? 'element_' . $element->id . '.pdf'));
     }
 
     public function previewVaultAttachmentFile(PpapElementFile $file)
     {
-        if (!$file->file_path || !Storage::disk('public')->exists($file->file_path)) {
-            abort(404, 'PPAP element vault file not found.');
-        }
+        $this->authorize('view', $file->ppapElement->ppapPackage);
 
-        $path = Storage::disk('public')->path($file->file_path);
-        $mimeType = Storage::disk('public')->mimeType($file->file_path);
-
-        return response()->file($path, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . ($file->file_name ?? 'file_' . $file->id . '.pdf') . '"'
-        ]);
+        return $this->documentStorage->inlinePreview((string) $file->file_path, (string) ($file->file_name ?? 'file_' . $file->id . '.pdf'));
     }
 
     public function batchVaultElements(Request $request, PpapPackage $ppap)
     {
+        $this->authorize('upload', $ppap);
+
         $request->validate([
             'uploads' => 'required|array',
             'uploads.*.element_id' => 'required|exists:ppap_elements,id',
@@ -378,29 +412,28 @@ class PpapPackageController extends Controller
         $count = 0;
         foreach ($request->input('uploads') as $index => $item) {
             if ($request->hasFile("uploads.{$index}.file")) {
-                $file = $request->file("uploads.{$index}.file");
                 $element = PpapElement::where('ppap_package_id', $ppap->id)
                     ->where('id', $item['element_id'])
                     ->first();
 
                 if ($element) {
-                    $sha256 = hash_file('sha256', $file->getRealPath());
-                    $path = $file->store('ppap_elements', 'public');
-                    
+                    $stored = $this->documentStorage->storeControlledFile($request->file("uploads.{$index}.file"), 'ppap_elements');
+
                     // Single file update
                     $element->update([
-                        'file_path' => $path,
-                        'file_name' => $file->getClientOriginalName(),
+                        'file_path' => $stored['path'],
+                        'file_name' => $stored['file_name'],
                         'approval_status' => $item['status'] ?? 'submitted',
                         'comments' => $item['comments'] ?? 'Batch vaulted document',
                     ]);
 
                     // Multi file creation
                     $element->files()->create([
-                        'file_path' => $path,
-                        'file_name' => $file->getClientOriginalName(),
-                        'file_size' => $file->getSize(),
-                        'sha256' => $sha256,
+                        'file_path' => $stored['path'],
+                        'file_name' => $stored['file_name'],
+                        'file_size' => $stored['file_size'],
+                        'sha256' => $stored['sha256'],
+                        'mime_type' => $stored['mime_type'],
                         'document_tag' => $item['document_tag'] ?? 'General Document',
                         'expiration_date' => $item['expiration_date'] ?? null,
                         'approval_status' => $item['status'] ?? 'submitted',
@@ -420,10 +453,11 @@ class PpapPackageController extends Controller
 
     public function submitPackage(PpapPackage $ppap)
     {
+        $this->authorize('upload', $ppap);
         $ppap->update(['status' => 'submitted']);
-        
+
         $this->auditService->log('submitted', 'PpapPackage', $ppap->id, null, 'PPAP Package submitted for review');
-        
+
         return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package submitted.');
     }
 }

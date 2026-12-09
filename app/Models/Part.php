@@ -124,6 +124,30 @@ class Part extends Model
     }
 
     /**
+     * Get the part revisions relation.
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PartRevision::class)->orderByDesc('id');
+    }
+
+    /**
+     * Get the single currently effective released revision.
+     */
+    public function effectiveRevision(): ?PartRevision
+    {
+        return $this->revisions()->where('state', \App\Enums\RevisionState::RELEASED->value)->first();
+    }
+
+    /**
+     * Get the latest revision regardless of state.
+     */
+    public function latestRevision(): ?PartRevision
+    {
+        return $this->revisions()->first();
+    }
+
+    /**
      * Get the characteristics relation.
      */
     public function characteristics(): HasMany
@@ -139,35 +163,16 @@ class Part extends Model
         $package = $this->ppapPackages()->first();
         if (!$package) {
             $package = $this->ppapPackages()->create([
+                'part_revision_id' => $this->latestRevision()?->id,
+                'supplier_id' => $this->supplier_id,
                 'owner_id' => $this->owner_id ?? auth()->id(),
                 'level' => 3,
                 'status' => 'draft',
             ]);
 
-            $standardElements = [
-                'Design Records',
-                'Engineering Change Documents',
-                'Customer Engineering Approval',
-                'Design Failure Mode and Effects Analysis (DFMEA)',
-                'Process Flow Diagram',
-                'Process Failure Mode and Effects Analysis (PFMEA)',
-                'Control Plan',
-                'Measurement System Analysis (MSA) Studies',
-                'Dimensional Results',
-                'Records of Material / Performance Test Results',
-                'Initial Process Studies (Capability Studies)',
-                'Qualified Laboratory Documentation',
-                'Appearance Approval Report (AAR)',
-                'Sample Production Parts',
-                'Master Sample',
-                'Checking Aids',
-                'Customer Specific Requirements',
-                'Part Submission Warrant (PSW)'
-            ];
-
-            foreach ($standardElements as $index => $elementName) {
+            foreach (PpapElementDefinition::activeElementsMap() as $elementKey => $elementName) {
                 $package->elements()->create([
-                    'element_type' => 'element_' . ($index + 1),
+                    'element_type' => $elementKey,
                     'element_name' => $elementName,
                     'approval_status' => 'pending'
                 ]);

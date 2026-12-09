@@ -27,11 +27,29 @@ class AuditEvent extends Model
         'entity_type',
         'entity_id',
         'revision',
+        'previous_state',
+        'new_state',
         'reason',
         'change_order_id',
         'metadata',
-        'ip_address'
+        'request_id',
+        'ip_address',
+        'user_agent',
     ];
+
+    /**
+     * Enforce append-only immutability on audit events.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function () {
+            throw new \RuntimeException('Audit events are append-only and cannot be modified.');
+        });
+
+        static::deleting(function () {
+            throw new \RuntimeException('Audit events are append-only and cannot be deleted.');
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -38,6 +38,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('parts', PartController::class);
     Route::post('parts/{part}/request-approval', [PartController::class, 'requestApproval'])->name('parts.request-approval');
     Route::post('parts/{part}/reopen', [PartController::class, 'reopen'])->name('parts.reopen');
+    Route::post('parts/{part}/revisions', [PartController::class, 'storeRevision'])->name('parts.revisions.store')->middleware('role:admin,engineering,quality_engineer');
+    Route::post('part-revisions/{partRevision}/submit', [PartController::class, 'submitRevision'])->name('part-revisions.submit')->middleware('role:admin,engineering,quality_engineer');
+    Route::post('part-revisions/{partRevision}/release', [PartController::class, 'releaseRevision'])->name('part-revisions.release')->middleware('role:admin,quality_engineer');
+    Route::get('part-revisions/{partRevision}/compare/{otherRevision}', [PartController::class, 'compareRevisions'])->name('part-revisions.compare');
+    Route::get('parts/{part}/traceability', [PartController::class, 'traceability'])->name('parts.traceability');
     
     // Engineering Routes (Drawings, DFMEA, Change Requests)
     Route::middleware('role:admin,engineering,quality_engineer')->group(function () {
@@ -114,9 +119,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');
     Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
     
-    // Audit Log
-    Route::get('audit-log', [AuditController::class, 'index'])->name('audit.index');
-    Route::get('audit-log/{audit}', [AuditController::class, 'show'])->name('audit.show');
+    // Audit Log (Internal Roles Only)
+    Route::middleware('role:admin,engineering,quality_engineer')->group(function () {
+        Route::get('audit-log', [AuditController::class, 'index'])->name('audit.index');
+        Route::get('audit-log/{audit}', [AuditController::class, 'show'])->name('audit.show');
+    });
     
     // Admin
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {

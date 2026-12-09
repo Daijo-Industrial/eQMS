@@ -5,20 +5,43 @@ namespace App\Services;
 use App\Models\AuditEvent;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 class AuditService
 {
-    public function log(string $action, string $entityType, int $entityId, ?string $revision = null, ?string $reason = null, ?int $changeOrderId = null, ?array $metadata = null): AuditEvent
-    {
+    public function log(
+        string $action,
+        string $entityType,
+        int $entityId,
+        ?string $revision = null,
+        ?string $reason = null,
+        ?int $changeOrderId = null,
+        ?array $metadata = null,
+        ?string $previousState = null,
+        ?string $newState = null
+    ): AuditEvent {
+        $req = app()->bound('request') ? request() : null;
+        $requestId = $req?->attributes->get('request_id');
+        if (! $requestId) {
+            $requestId = Str::uuid()->toString();
+            $req?->attributes->set('request_id', $requestId);
+        }
+
         return AuditEvent::create([
             'user_id' => auth()->id(),
+            'user_name' => auth()->user()?->name,
             'action' => $action,
             'entity_type' => $entityType,
             'entity_id' => $entityId,
             'revision' => $revision,
+            'previous_state' => $previousState,
+            'new_state' => $newState,
             'reason' => $reason,
             'change_order_id' => $changeOrderId,
             'metadata' => $metadata,
+            'request_id' => $requestId,
+            'ip_address' => $req?->ip(),
+            'user_agent' => $req?->userAgent(),
         ]);
     }
 

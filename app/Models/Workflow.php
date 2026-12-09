@@ -24,7 +24,10 @@ class Workflow extends Model
         'description',
         'trigger_entity_type',
         'trigger_event',
-        'is_active'
+        'is_active',
+        'version',
+        'parent_workflow_id',
+        'is_locked',
     ];
 
     /**
@@ -36,6 +39,7 @@ class Workflow extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_locked' => 'boolean',
         ];
     }
 

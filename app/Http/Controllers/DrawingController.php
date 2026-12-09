@@ -8,6 +8,7 @@ use App\Models\Drawing;
 use App\Models\DrawingRevision;
 use App\Models\Part;
 use App\Services\AuditService;
+use App\Services\DocumentStorageService;
 use App\Services\WorkflowEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,12 +20,18 @@ class DrawingController extends Controller
     protected AuditService $auditService;
     protected WorkflowEngine $workflowEngine;
     protected ApprovalService $approvalService;
+    protected DocumentStorageService $documentStorage;
 
-    public function __construct(AuditService $auditService, WorkflowEngine $workflowEngine, ApprovalService $approvalService)
-    {
+    public function __construct(
+        AuditService $auditService,
+        WorkflowEngine $workflowEngine,
+        ApprovalService $approvalService,
+        ?DocumentStorageService $documentStorage = null
+    ) {
         $this->auditService = $auditService;
         $this->workflowEngine = $workflowEngine;
         $this->approvalService = $approvalService;
+        $this->documentStorage = $documentStorage ?? app(DocumentStorageService::class);
     }
 
     public function index()
@@ -42,9 +49,7 @@ class DrawingController extends Controller
 
     public function store(StoreDrawingRequest $request)
     {
-        $path = $request->file('file')->store('drawings');
-        $fileName = $request->file('file')->getClientOriginalName();
-        $fileSize = $request->file('file')->getSize();
+        $stored = $this->documentStorage->storeControlledFile($request->file('file'), 'drawings');
 
         $drawing = Drawing::create([
             'drawing_number' => $request->drawing_number ?? 'DRW-'.strtoupper(substr(uniqid(), -6)),
@@ -56,9 +61,11 @@ class DrawingController extends Controller
 
         $drawing->revisions()->create([
             'revision' => $request->initial_revision ?? 'A.1',
-            'file_path' => $path,
-            'file_name' => $fileName,
-            'file_size' => $fileSize,
+            'file_path' => $stored['path'],
+            'file_name' => $stored['file_name'],
+            'file_size' => $stored['file_size'],
+            'sha256' => $stored['sha256'],
+            'mime_type' => $stored['mime_type'],
             'status' => 'draft',
             'approval_state' => 'draft',
             'notes' => 'Initial release',
@@ -119,15 +126,15 @@ class DrawingController extends Controller
 
     public function storeRevision(StoreDrawingRevisionRequest $request, Drawing $drawing)
     {
-        $path = $request->file('file')->store('drawings');
-        $fileName = $request->file('file')->getClientOriginalName();
-        $fileSize = $request->file('file')->getSize();
+        $stored = $this->documentStorage->storeControlledFile($request->file('file'), 'drawings');
 
         $drawing->revisions()->create([
             'revision' => $request->revision,
-            'file_path' => $path,
-            'file_name' => $fileName,
-            'file_size' => $fileSize,
+            'file_path' => $stored['path'],
+            'file_name' => $stored['file_name'],
+            'file_size' => $stored['file_size'],
+            'sha256' => $stored['sha256'],
+            'mime_type' => $stored['mime_type'],
             'notes' => $request->changes,
             'uploaded_by' => auth()->id(),
         ]);
@@ -186,26 +193,18 @@ class DrawingController extends Controller
 
     public function downloadRevision(DrawingRevision $revision)
     {
-        if (! $revision->file_path || ! Storage::exists($revision->file_path)) {
-            return back()->with('error', 'File not found on server.');
-        }
-
-        return Storage::download($revision->file_path, $revision->file_name ?? basename($revision->file_path));
+        return $this->documentStorage->download(
+            (string) $revision->file_path,
+            (string) ($revision->file_name ?? basename((string) $revision->file_path))
+        );
     }
 
     public function previewRevision(DrawingRevision $revision)
     {
-        if (! $revision->file_path || ! Storage::exists($revision->file_path)) {
-            abort(404, 'Drawing file not found.');
-        }
-
-        $fullPath = Storage::path($revision->file_path);
-        $mimeType = Storage::mimeType($revision->file_path) ?? 'application/octet-stream';
-
-        return response()->file($fullPath, [
-            'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="'.($revision->file_name ?? basename($revision->file_path)).'"',
-        ]);
+        return $this->documentStorage->inlinePreview(
+            (string) $revision->file_path,
+            (string) ($revision->file_name ?? basename((string) $revision->file_path))
+        );
     }
 
     public function requestApproval(Drawing $drawing)

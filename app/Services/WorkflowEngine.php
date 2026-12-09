@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\RevisionState;
+use App\Models\Characteristic;
 use App\Models\Part;
+use App\Models\PartRevision;
 use App\Models\Drawing;
 use App\Models\DrawingRevision;
 use App\Models\Dfmea;
@@ -20,10 +23,12 @@ use Illuminate\Support\Facades\Notification;
 class WorkflowEngine
 {
     protected AuditService $auditService;
+    protected DependencyGraphService $dependencyGraph;
 
-    public function __construct(AuditService $auditService)
+    public function __construct(AuditService $auditService, ?DependencyGraphService $dependencyGraph = null)
     {
         $this->auditService = $auditService;
+        $this->dependencyGraph = $dependencyGraph ?? app(DependencyGraphService::class);
     }
 
     public function trigger(string $entityType, string $event, $entity): void
@@ -122,31 +127,26 @@ class WorkflowEngine
     public function propagateImpact(string $entityType, int $entityId): array
     {
         $impacted = [];
+        $part = $this->resolvePartFromEntity($entityType, $entityId);
 
-        $part = null;
-
-        $type = class_basename($entityType);
-
-        if ($type === 'Part') {
-            $part = Part::find($entityId);
-        } elseif ($type === 'Drawing') {
-            $drawing = Drawing::find($entityId);
-            $part = $drawing?->part;
-        } elseif ($type === 'ChangeRequest') {
-            $cr = ChangeRequest::find($entityId);
-            if ($cr && $cr->affected_entity_type) {
-                $targetType = class_basename($cr->affected_entity_type);
-                if ($targetType === 'Part') {
-                    $part = Part::find($cr->affected_entity_id);
-                } elseif ($targetType === 'Drawing') {
-                    $drawing = Drawing::find($cr->affected_entity_id);
-                    $part = $drawing?->part;
-                }
-            }
+        if (! $part) {
+            return $impacted;
         }
 
-        if (!$part) {
-            return $impacted;
+        // Sync and traverse explicit dependency graph first
+        $this->dependencyGraph->syncPartChain($part);
+        $graphNodes = $this->dependencyGraph->getDownstreamGraph($entityType, $entityId);
+        $seen = [];
+
+        foreach ($graphNodes as $node) {
+            $key = "{$node['entity_type']}:{$node['entity_id']}";
+            $seen[$key] = true;
+            $impacted[] = [
+                'entity_type' => $node['entity_type'],
+                'entity_id' => $node['entity_id'],
+                'name' => "{$node['entity_type']} #{$node['entity_id']}",
+                'details' => "Dependency: {$node['dependency_type']}",
+            ];
         }
 
         // Collect downstream entities in dependency chain
@@ -216,22 +216,59 @@ class WorkflowEngine
         return $impacted;
     }
 
+    protected function resolvePartFromEntity(string $entityType, int $entityId): ?Part
+    {
+        $type = class_basename($entityType);
+
+        return match ($type) {
+            'Part' => Part::find($entityId),
+            'PartRevision' => PartRevision::find($entityId)?->part,
+            'Drawing' => Drawing::find($entityId)?->part,
+            'DrawingRevision' => DrawingRevision::find($entityId)?->drawing?->part,
+            'Characteristic' => Characteristic::find($entityId)?->part,
+            'ChangeRequest' => ($cr = ChangeRequest::find($entityId)) && $cr->affected_entity_type
+                ? $this->resolvePartFromEntity($cr->affected_entity_type, (int) $cr->affected_entity_id)
+                : null,
+            default => null,
+        };
+    }
+
     public function flagDownstreamEntities($entity, string $status): void
     {
         $part = null;
 
         if ($entity instanceof Part) {
             $part = $entity;
+        } elseif ($entity instanceof PartRevision) {
+            $part = $entity->part;
         } elseif ($entity instanceof Drawing) {
             $part = $entity->part;
         } elseif ($entity instanceof DrawingRevision) {
             $part = $entity->drawing?->part;
-        } elseif ($entity instanceof ChangeRequest && $entity->affected_entity_type === 'Part') {
-            $part = Part::find($entity->affected_entity_id);
+        } elseif ($entity instanceof Characteristic) {
+            $part = $entity->part;
+        } elseif ($entity instanceof ChangeRequest && $entity->affected_entity_type) {
+            $part = $this->resolvePartFromEntity($entity->affected_entity_type, (int) $entity->affected_entity_id);
         }
 
-        if (!$part) {
+        if (! $part) {
             return;
+        }
+
+        // Flag any currently released PartRevision as review_required so production release is blocked
+        foreach ($part->revisions()->where('state', RevisionState::RELEASED->value)->get() as $releasedRev) {
+            $releasedRev->update(['state' => RevisionState::REVIEW_REQUIRED->value]);
+            $this->auditService->log(
+                'status_updated',
+                'PartRevision',
+                $releasedRev->id,
+                $releasedRev->revision,
+                "Flagged {$status} due to upstream change",
+                null,
+                null,
+                RevisionState::RELEASED->value,
+                RevisionState::REVIEW_REQUIRED->value
+            );
         }
 
         // Flag DFMEAs

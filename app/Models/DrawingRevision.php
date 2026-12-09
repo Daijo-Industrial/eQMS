@@ -28,6 +28,8 @@ class DrawingRevision extends Model
         'file_path',
         'file_name',
         'file_size',
+        'sha256',
+        'mime_type',
         'notes',
         'effective_date',
         'uploaded_by',

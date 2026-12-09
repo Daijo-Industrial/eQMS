@@ -24,8 +24,11 @@ class PpapPackage extends Model
      */
     protected $fillable = [
         'part_id',
+        'part_revision_id',
+        'supplier_id',
         'owner_id',
         'level',
+        'submission_reason',
         'status',
         'submission_date',
         'due_date',
@@ -52,11 +55,25 @@ class PpapPackage extends Model
         return $this->belongsTo(Part::class);
     }
 
+    public function partRevision(): BelongsTo
+    {
+        return $this->belongsTo(PartRevision::class);
+    }
+
+    public function supplierRelation(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class, 'supplier_id');
+    }
+
     /**
-     * Delegate supplier to Part master as Single Source of Truth.
+     * Resolve supplier from package or parent Part master.
      */
     public function getSupplierAttribute(): ?Supplier
     {
+        if ($this->supplier_id) {
+            return $this->supplierRelation;
+        }
+
         return $this->part?->supplier;
     }
 

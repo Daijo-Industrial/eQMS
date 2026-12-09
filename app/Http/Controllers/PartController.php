@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RevisionState;
 use App\Http\Requests\StorePartRequest;
 use App\Http\Requests\UpdatePartRequest;
 use App\Models\Approval;
 use App\Models\ChangeRequest;
 use App\Models\Part;
+use App\Models\PartRevision;
 use App\Models\Supplier;
 use App\Models\Customer;
 use App\Models\User;
 use App\Notifications\ApprovalRequestedNotification;
 use App\Services\ApprovalService;
 use App\Services\AuditService;
+use App\Services\ReleaseControlService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PartController extends Controller
 {
@@ -29,11 +33,19 @@ class PartController extends Controller
 
     public function index(Request $request)
     {
+        $user = auth()->user();
+        $isProductionOnly = $user && $user->hasRole('production') && ! $user->hasAnyRole(['admin', 'engineering', 'quality_engineer']);
+
         $parts = Part::query()
+            ->when($isProductionOnly, function ($query) {
+                $query->whereHas('revisions', fn ($q) => $q->where('state', RevisionState::RELEASED->value));
+            })
             ->when($request->search, function ($query, $search) {
-                $query->where('part_number', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
-                    ->orWhere('model', 'like', "%{$search}%");
+                $query->where(function ($sub) use ($search) {
+                    $sub->where('part_number', 'like', "%{$search}%")
+                        ->orWhere('name', 'like', "%{$search}%")
+                        ->orWhere('model', 'like', "%{$search}%");
+                });
             })
             ->paginate(15);
 
@@ -53,21 +65,52 @@ class PartController extends Controller
 
     public function store(StorePartRequest $request)
     {
-        $part = Part::create(array_merge($request->validated(), [
-            'owner_id' => auth()->id() ?? $request->owner_id ?? null,
-        ]));
-        
-        // Auto-initialize 18-element AIAG Quality Vault
-        $vault = $part->primary_ppap_package;
+        $part = DB::transaction(function () use ($request) {
+            $part = Part::create(array_merge($request->validated(), [
+                'owner_id' => auth()->id() ?? $request->owner_id ?? null,
+            ]));
 
-        $this->auditService->log('created', 'Part', $part->id, $part->revision, 'Part created with 18-element Quality Vault');
+            PartRevision::create([
+                'part_id' => $part->id,
+                'revision' => $part->revision ?? 'A.1',
+                'state' => RevisionState::DRAFT->value,
+                'change_summary' => 'Initial revision',
+                'created_by' => auth()->id() ?? $part->owner_id,
+            ]);
+
+            // Auto-initialize 18-element AIAG Quality Vault
+            $part->primary_ppap_package;
+
+            $this->auditService->log('created', 'Part', $part->id, $part->revision, 'Part created with 18-element Quality Vault', null, null, null, RevisionState::DRAFT->value);
+
+            return $part;
+        });
 
         return redirect()->route('parts.index')->with('success', 'Part created successfully.');
     }
 
     public function show(Part $part)
     {
-        $part->load(['supplier', 'customer', 'drawings', 'dfmeas', 'pfmeas', 'processFlows', 'controlPlans', 'workInstructions', 'ppapPackages', 'characteristics']);
+        $user = auth()->user();
+        $isProductionOnly = $user && $user->hasRole('production') && ! $user->hasAnyRole(['admin', 'engineering', 'quality_engineer']);
+
+        if ($isProductionOnly && ! $part->effectiveRevision()) {
+            abort(403, 'Production users may only view parts with an effective released revision.');
+        }
+
+        $part->load([
+            'supplier',
+            'customer',
+            'revisions' => fn ($q) => $isProductionOnly ? $q->where('state', RevisionState::RELEASED->value) : $q,
+            'drawings',
+            'dfmeas',
+            'pfmeas',
+            'processFlows',
+            'controlPlans',
+            'workInstructions',
+            'ppapPackages',
+            'characteristics',
+        ]);
 
         return view('parts.show', compact('part'));
     }
@@ -319,5 +362,121 @@ class PartController extends Controller
 
         return redirect()->route('admin.parts.trash')
             ->with('success', "Part {$partNumber} and all its linked records have been permanently deleted. The part number is now free to reuse.");
+    }
+
+    // -------------------------------------------------------------------------
+    // Part Revisions & Production Release Control (R-M01, R-M10)
+    // -------------------------------------------------------------------------
+
+    public function storeRevision(Request $request, Part $part)
+    {
+        $validated = $request->validate([
+            'revision' => 'required|string|max:50',
+            'change_summary' => 'nullable|string|max:1000',
+        ]);
+
+        $exists = $part->revisions()->where('revision', $validated['revision'])->exists();
+        if ($exists) {
+            return back()->with('error', "Revision {$validated['revision']} already exists for this part.");
+        }
+
+        $revision = DB::transaction(function () use ($part, $validated) {
+            $rev = PartRevision::create([
+                'part_id' => $part->id,
+                'revision' => $validated['revision'],
+                'state' => RevisionState::DRAFT->value,
+                'change_summary' => $validated['change_summary'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+
+            $this->auditService->log(
+                'revision_created',
+                'PartRevision',
+                $rev->id,
+                $rev->revision,
+                $validated['change_summary'] ?? 'New part revision created',
+                null,
+                ['part_id' => $part->id],
+                null,
+                RevisionState::DRAFT->value
+            );
+
+            return $rev;
+        });
+
+        return redirect()->route('parts.show', $part)
+            ->with('success', "Revision {$revision->revision} created in Draft state.");
+    }
+
+    public function submitRevision(PartRevision $partRevision)
+    {
+        $state = $partRevision->state instanceof RevisionState ? $partRevision->state->value : (string) $partRevision->state;
+        if (! in_array($state, [RevisionState::DRAFT->value, RevisionState::REVIEW_REQUIRED->value], true)) {
+            return back()->with('error', 'Only draft or review-required revisions can be submitted for approval.');
+        }
+
+        DB::transaction(function () use ($partRevision, $state) {
+            $partRevision->update(['state' => RevisionState::IN_REVIEW->value]);
+
+            $approver = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['admin', 'quality_engineer', 'engineering']))
+                ->where('id', '!=', auth()->id())
+                ->first() ?? User::first();
+
+            if ($approver) {
+                $this->approvalService->requestApproval(
+                    $partRevision,
+                    $approver,
+                    "Part Revision {$partRevision->revision} Approval ({$partRevision->part->part_number})"
+                );
+            }
+
+            $this->auditService->log(
+                'submitted',
+                'PartRevision',
+                $partRevision->id,
+                $partRevision->revision,
+                'Part revision submitted for review',
+                null,
+                null,
+                $state,
+                RevisionState::IN_REVIEW->value
+            );
+        });
+
+        return back()->with('success', "Revision {$partRevision->revision} submitted for review.");
+    }
+
+    public function releaseRevision(PartRevision $partRevision, ReleaseControlService $releaseControlService)
+    {
+        try {
+            $released = $releaseControlService->releaseRevision($partRevision, auth()->user());
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Revision {$released->revision} released to production.");
+    }
+
+    public function compareRevisions(PartRevision $partRevision, PartRevision $otherRevision)
+    {
+        abort_if($partRevision->part_id !== $otherRevision->part_id, 404);
+
+        return response()->json([
+            'part_id' => $partRevision->part_id,
+            'base' => $partRevision->only(['id', 'revision', 'state', 'effective_at', 'change_summary', 'created_at']),
+            'target' => $otherRevision->only(['id', 'revision', 'state', 'effective_at', 'change_summary', 'created_at']),
+        ]);
+    }
+
+    public function traceability(Part $part, \App\Services\DependencyGraphService $dependencyGraph)
+    {
+        $dependencyGraph->syncPartChain($part);
+        $graph = $dependencyGraph->getDownstreamGraph('Part', $part->id);
+
+        return response()->json([
+            'part_id' => $part->id,
+            'part_number' => $part->part_number,
+            'downstream' => $graph->values(),
+        ]);
     }
 }

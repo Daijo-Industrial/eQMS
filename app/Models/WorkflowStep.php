@@ -26,7 +26,9 @@ class WorkflowStep extends Model
         'action_type',
         'target_entity_type',
         'target_status',
-        'assignee_role'
+        'assignee_role',
+        'approval_mode',
+        'required_approvals',
     ];
 
     /**

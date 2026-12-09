@@ -20,9 +20,15 @@ class WorkflowInstance extends Model
      */
     protected $fillable = [
         'workflow_id',
+        'workflow_definition_version',
+        'trigger_entity_type',
+        'trigger_entity_id',
         'current_step_id',
         'started_by',
-        'status'
+        'started_at',
+        'entity_type',
+        'entity_id',
+        'status',
     ];
 
     /**

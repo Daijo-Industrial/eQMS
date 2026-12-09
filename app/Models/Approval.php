@@ -21,6 +21,9 @@ class Approval extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'workflow_instance_id',
+        'step_key',
+        'approval_mode',
         'approvable_type',
         'approvable_id',
         'title',

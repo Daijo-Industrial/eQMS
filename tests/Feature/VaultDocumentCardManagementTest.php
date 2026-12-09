@@ -141,7 +141,9 @@ class VaultDocumentCardManagementTest extends TestCase
             'uploaded_by' => $this->engineer->id,
         ]);
 
-        Storage::disk('public')->put('ppap_elements/old_doc.pdf', 'old content');
+        $disk = config('filesystems.controlled_disk', 'local');
+        Storage::fake($disk);
+        Storage::disk($disk)->put('ppap_elements/old_doc.pdf', 'old content');
 
         $newFile = UploadedFile::fake()->create('revised_heat_treat.pdf', 900, 'application/pdf');
 
@@ -160,7 +162,7 @@ class VaultDocumentCardManagementTest extends TestCase
         $this->assertEquals('2029-01-15', $vaultFile->expiration_date->format('Y-m-d'));
         $this->assertEquals('Updated per Auditor findings: added vacuum furnace chart.', $vaultFile->audit_remarks);
         $this->assertEquals(2, $vaultFile->version);
-        $this->assertFalse(Storage::disk('public')->exists('ppap_elements/old_doc.pdf'));
+        $this->assertFalse(Storage::disk($disk)->exists('ppap_elements/old_doc.pdf'));
     }
 
     public function test_can_download_vault_document()

@@ -22,7 +22,12 @@ class DashboardController extends Controller
             $mySubmissionsCount = SupplierSubmission::where('submitted_by', $user->id)->count();
             $approvedSubmissionsCount = SupplierSubmission::where('submitted_by', $user->id)->where('status', 'approved')->count();
             $pendingSubmissionsCount = SupplierSubmission::where('submitted_by', $user->id)->where('status', 'submitted')->count();
-            $assignedPpapCount = PpapPackage::count(); // Total accessible packages
+            $assignedPpapCount = $user->supplier_id
+                ? PpapPackage::where(function ($q) use ($user) {
+                    $q->where('supplier_id', $user->supplier_id)
+                        ->orWhereHas('part', fn ($p) => $p->where('supplier_id', $user->supplier_id));
+                })->count()
+                : 0;
 
             $recentSubmissions = SupplierSubmission::with('ppapPackage.part')
                 ->where('submitted_by', $user->id)

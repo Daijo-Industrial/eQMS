@@ -53,7 +53,8 @@ class PpapElementVaultAndDropdownFilteringTest extends TestCase
 
     public function test_ppap_element_file_upload_and_status_update()
     {
-        Storage::fake('public');
+        $disk = config('filesystems.controlled_disk', 'local');
+        Storage::fake($disk);
 
         $user = User::factory()->create();
         $role = Role::firstOrCreate(['name' => 'quality_engineer'], ['display_name' => 'Quality Engineer']);
@@ -77,6 +78,6 @@ class PpapElementVaultAndDropdownFilteringTest extends TestCase
         $this->assertEquals('approved', $element->approval_status?->value ?? $element->approval_status);
         $this->assertEquals('dimensional_inspection_report.pdf', $element->file_name);
         $this->assertNotNull($element->file_path);
-        Storage::disk('public')->assertExists($element->file_path);
+        Storage::disk($disk)->assertExists($element->file_path);
     }
 }
