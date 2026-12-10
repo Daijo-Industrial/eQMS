@@ -37,9 +37,14 @@
                     {{ $user->created_at ? $user->created_at->format('M d, Y') : 'N/A' }}
                 </td>
                 <td class="px-6 py-4 text-sm font-medium">
-                    <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-300 font-semibold">
-                        Edit Roles
-                    </a>
+                    <div class="flex items-center gap-4">
+                        <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-300 font-semibold">
+                            Edit Roles
+                        </a>
+                        <a href="{{ route('admin.users.edit', $user) }}#change-password" class="text-amber-600 dark:text-amber-400 hover:text-amber-300 font-semibold">
+                            Change Password
+                        </a>
+                    </div>
                 </td>
             </tr>
         @empty

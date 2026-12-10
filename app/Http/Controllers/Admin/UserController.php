@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
@@ -79,5 +80,30 @@ class UserController extends Controller
         }
 
         return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');
+    }
+
+    /**
+     * Update the specified user's password by an administrator.
+     */
+    public function updatePassword(Request $request, User $user, AuditService $audit)
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ]);
+
+        $user->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        $audit->log(
+            action: 'password_changed_by_admin',
+            entityType: 'User',
+            entityId: $user->id,
+            reason: 'Administrator updated user password',
+        );
+
+        return redirect()
+            ->route('admin.users.edit', $user)
+            ->with('success', "Password updated successfully for {$user->name}.");
     }
 }

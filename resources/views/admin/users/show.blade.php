@@ -8,9 +8,14 @@
         <x-breadcrumbs :links="['Admin Users' => route('admin.users.index'), $user->name => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        <a href="{{ route('admin.users.edit', $user) }}">
-            <x-button variant="primary">Edit User</x-button>
-        </a>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('admin.users.edit', $user) }}#change-password">
+                <x-button variant="secondary">Change Password</x-button>
+            </a>
+            <a href="{{ route('admin.users.edit', $user) }}">
+                <x-button variant="primary">Edit User</x-button>
+            </a>
+        </div>
     </x-slot:actions>
 </x-page-header>
 

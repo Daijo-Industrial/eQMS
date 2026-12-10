@@ -9,8 +9,8 @@
     </x-slot:breadcrumbs>
 </x-page-header>
 
-<div class="max-w-2xl">
-    <x-card>
+<div class="max-w-2xl space-y-6">
+    <x-card header="User Details & Role">
         <form action="{{ route('admin.users.update', $user) }}" method="POST" class="space-y-6">
             @csrf
             @method('PUT')
@@ -42,6 +42,41 @@
                     <x-button variant="secondary" type="button">Cancel</x-button>
                 </a>
                 <x-button variant="primary" type="submit">Update User</x-button>
+            </div>
+        </form>
+    </x-card>
+
+    <x-card id="change-password" header="Change Password">
+        <form action="{{ route('admin.users.password.update', $user) }}" method="POST" class="space-y-6">
+            @csrf
+            @method('PUT')
+
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+                Set a new password for <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $user->name }}</span>. Password must be at least 8 characters.
+            </p>
+
+            <x-input
+                id="password"
+                name="password"
+                type="password"
+                label="New Password"
+                :error="$errors->first('password')"
+                autocomplete="new-password"
+                required
+            />
+
+            <x-input
+                id="password_confirmation"
+                name="password_confirmation"
+                type="password"
+                label="Confirm New Password"
+                :error="$errors->first('password_confirmation')"
+                autocomplete="new-password"
+                required
+            />
+
+            <div class="pt-4 flex justify-end">
+                <x-button variant="primary" type="submit">Update Password</x-button>
             </div>
         </form>
     </x-card>

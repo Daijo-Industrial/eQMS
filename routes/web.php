@@ -129,6 +129,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Admin
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::resource('users', UserController::class)->except(['destroy']);
+        Route::put('users/{user}/password', [UserController::class, 'updatePassword'])->name('users.password.update');
 
         // Parts trash management
         Route::get('parts/trash',               [PartController::class, 'trash'])  ->name('parts.trash');
