@@ -95,4 +95,37 @@ class GuidebookAccessAndRenderingTest extends TestCase
             ->get(route('guidebook.index', ['section' => 'does-not-exist']))
             ->assertNotFound();
     }
+
+    public function test_indonesian_localization_switches_content_ui_labels_and_persists_in_session(): void
+    {
+        $qe = $this->makeUserWithRole('quality_engineer');
+
+        $this->actingAs($qe)
+            ->get(route('guidebook.index', ['lang' => 'id']))
+            ->assertOk()
+            ->assertSee('Panduan Quality Engineer', false)
+            ->assertSee('Kembali ke Aplikasi', false)
+            ->assertSee('Di halaman ini', false)
+            ->assertSee('Direkomendasikan untuk role Anda', false)
+            ->assertSee('Sebelum Membuat Part', false)
+            ->assertSee('Panduan Role', false);
+
+        // Session remembers Indonesian when navigating to another section without ?lang=id
+        $this->actingAs($qe)
+            ->get(route('guidebook.index', ['section' => 'module-parts-bom']))
+            ->assertOk()
+            ->assertSee('Panduan Modul: Parts, Revisions &amp; BOM Hierarchy', false)
+            ->assertSee('Form Part Master', false);
+
+        // Supplier isolation still applies in Indonesian mode
+        $supplier = $this->makeUserWithRole('supplier');
+        $this->actingAs($supplier)
+            ->get(route('guidebook.index', ['lang' => 'id']))
+            ->assertOk()
+            ->assertSee('Panduan Portal Supplier', false)
+            ->assertDontSee('Sebelum Membuat Part', false);
+        $this->actingAs($supplier)
+            ->get(route('guidebook.index', ['section' => 'module-parts-bom', 'lang' => 'id']))
+            ->assertForbidden();
+    }
 }

@@ -10,93 +10,156 @@ use Illuminate\Support\Str;
 class GuidebookController extends Controller
 {
     /**
+     * Supported guidebook locales.
+     *
+     * @var array<int, string>
+     */
+    protected const SUPPORTED_LANGS = ['en', 'id'];
+
+    /**
      * Explicit allow-list of guidebook sections.
      *
-     * @var array<string, array{title: string, group: string, file: string, role?: string, supplier_visible: bool}>
+     * @var array<string, array{title: string, title_id: string, group: string, group_id: string, file: string, role?: string, supplier_visible: bool}>
      */
     protected const SECTIONS = [
         'getting-started' => [
             'title' => 'Getting Started & Handoffs',
+            'title_id' => 'Memulai & Handoff',
             'group' => 'Overview',
+            'group_id' => 'Ringkasan',
             'file' => 'getting-started.md',
             'supplier_visible' => true,
         ],
         'role-admin' => [
             'title' => 'Administrator',
+            'title_id' => 'Administrator',
             'group' => 'Role Guides',
+            'group_id' => 'Panduan Role',
             'file' => 'role-admin.md',
             'role' => 'admin',
             'supplier_visible' => false,
         ],
         'role-engineering' => [
             'title' => 'Engineering',
+            'title_id' => 'Engineering',
             'group' => 'Role Guides',
+            'group_id' => 'Panduan Role',
             'file' => 'role-engineering.md',
             'role' => 'engineering',
             'supplier_visible' => false,
         ],
         'role-quality-engineer' => [
             'title' => 'Quality Engineer',
+            'title_id' => 'Quality Engineer',
             'group' => 'Role Guides',
+            'group_id' => 'Panduan Role',
             'file' => 'role-quality-engineer.md',
             'role' => 'quality_engineer',
             'supplier_visible' => false,
         ],
         'role-supplier' => [
             'title' => 'Supplier Portal',
+            'title_id' => 'Portal Supplier',
             'group' => 'Role Guides',
+            'group_id' => 'Panduan Role',
             'file' => 'role-supplier.md',
             'role' => 'supplier',
             'supplier_visible' => true,
         ],
         'role-production' => [
             'title' => 'Production',
+            'title_id' => 'Production',
             'group' => 'Role Guides',
+            'group_id' => 'Panduan Role',
             'file' => 'role-production.md',
             'role' => 'production',
             'supplier_visible' => false,
         ],
         'module-prerequisites' => [
             'title' => 'Before Creating a Part',
+            'title_id' => 'Sebelum Membuat Part',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-prerequisites.md',
             'supplier_visible' => false,
         ],
         'module-parts-bom' => [
             'title' => 'Parts, Revisions & BOM',
+            'title_id' => 'Parts, Revisions & BOM',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-parts-bom.md',
             'supplier_visible' => false,
         ],
         'module-csr-customers' => [
             'title' => 'Customers & CSR Profiles',
+            'title_id' => 'Customers & CSR Profile',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-csr-customers.md',
             'supplier_visible' => false,
         ],
         'module-ppap-vaults' => [
             'title' => 'PPAP Quality Vaults',
+            'title_id' => 'PPAP Quality Vaults',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-ppap-vaults.md',
             'supplier_visible' => false,
         ],
         'module-core-tools' => [
             'title' => 'Core Tools & Golden Thread',
+            'title_id' => 'Core Tools & Golden Thread',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-core-tools.md',
             'supplier_visible' => false,
         ],
         'module-ecr-4m' => [
             'title' => 'Change Management (ECN/4M)',
+            'title_id' => 'Change Management (ECN/4M)',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-ecr-4m.md',
             'supplier_visible' => false,
         ],
         'module-approvals-release-admin' => [
             'title' => 'Approvals, Release & Admin',
+            'title_id' => 'Approvals, Release & Admin',
             'group' => 'Modules & Forms',
+            'group_id' => 'Modul & Form',
             'file' => 'module-approvals-release-admin.md',
             'supplier_visible' => false,
+        ],
+    ];
+
+    /**
+     * Localized UI strings for the docs chrome.
+     *
+     * @var array<string, array<string, string>>
+     */
+    protected const UI_LABELS = [
+        'en' => [
+            'back_to_app' => 'Back to App',
+            'search_placeholder' => 'Search roles, modules, forms... (press /)',
+            'search_mobile' => 'Search docs...',
+            'you' => 'You',
+            'recommended' => 'Recommended for your role',
+            'previous' => 'Previous',
+            'next' => 'Next',
+            'on_this_page' => 'On this page',
+            'no_subsections' => 'No subsections.',
+        ],
+        'id' => [
+            'back_to_app' => 'Kembali ke Aplikasi',
+            'search_placeholder' => 'Cari role, modul, form... (tekan /)',
+            'search_mobile' => 'Cari dokumen...',
+            'you' => 'Anda',
+            'recommended' => 'Direkomendasikan untuk role Anda',
+            'previous' => 'Sebelumnya',
+            'next' => 'Berikutnya',
+            'on_this_page' => 'Di halaman ini',
+            'no_subsections' => 'Tidak ada subbagian.',
         ],
     ];
 
@@ -104,6 +167,8 @@ class GuidebookController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        $lang = $this->resolveLanguage($request);
+
         $isSupplierOnly = $user->hasRole('supplier')
             && ! $user->isAdmin()
             && ! $user->hasAnyRole(['engineering', 'quality_engineer', 'production']);
@@ -114,8 +179,9 @@ class GuidebookController extends Controller
                 continue;
             }
 
-            $path = resource_path('docs/guidebook/'.$meta['file']);
-            $raw = File::exists($path) ? File::get($path) : '';
+            $title = $lang === 'id' ? $meta['title_id'] : $meta['title'];
+            $group = $lang === 'id' ? $meta['group_id'] : $meta['group'];
+            $raw = $this->loadMarkdown($meta['file'], $lang);
 
             $rawHtml = Str::markdown($raw, [
                 'html_input' => 'strip',
@@ -125,8 +191,10 @@ class GuidebookController extends Controller
 
             $visibleSections[$slug] = array_merge($meta, [
                 'slug' => $slug,
+                'title' => $title,
+                'group' => $group,
                 'raw' => $raw,
-                'search_text' => Str::lower($meta['title'].' '.$meta['group'].' '.strip_tags($rawHtml)),
+                'search_text' => Str::lower($title.' '.$group.' '.strip_tags($rawHtml)),
                 'html' => $tocData['html'],
                 'toc' => $tocData['toc'],
             ]);
@@ -156,6 +224,8 @@ class GuidebookController extends Controller
         $nextSlug = $currentIndex !== false && $currentIndex < count($slugOrder) - 1 ? $slugOrder[$currentIndex + 1] : null;
 
         return view('guidebook.index', [
+            'lang' => $lang,
+            'labels' => self::UI_LABELS[$lang] ?? self::UI_LABELS['en'],
             'sections' => $visibleSections,
             'groupedSections' => $groupedSections,
             'activeSection' => $visibleSections[$activeSlug],
@@ -165,6 +235,34 @@ class GuidebookController extends Controller
             'prevSection' => $prevSlug ? $visibleSections[$prevSlug] : null,
             'nextSection' => $nextSlug ? $visibleSections[$nextSlug] : null,
         ]);
+    }
+
+    protected function resolveLanguage(Request $request): string
+    {
+        $requested = strtolower((string) $request->query('lang', ''));
+        if (in_array($requested, self::SUPPORTED_LANGS, true)) {
+            $request->session()->put('guidebook_lang', $requested);
+
+            return $requested;
+        }
+
+        $stored = (string) $request->session()->get('guidebook_lang', 'en');
+
+        return in_array($stored, self::SUPPORTED_LANGS, true) ? $stored : 'en';
+    }
+
+    protected function loadMarkdown(string $file, string $lang): string
+    {
+        if ($lang === 'id') {
+            $idPath = resource_path('docs/guidebook/id/'.$file);
+            if (File::exists($idPath)) {
+                return File::get($idPath);
+            }
+        }
+
+        $enPath = resource_path('docs/guidebook/'.$file);
+
+        return File::exists($enPath) ? File::get($enPath) : '';
     }
 
     /**

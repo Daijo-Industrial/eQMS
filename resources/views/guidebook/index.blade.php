@@ -59,7 +59,7 @@
 
                 <span class="hidden sm:inline-block text-slate-300 dark:text-slate-700">/</span>
                 <a href="{{ route('dashboard') }}" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors">
-                    &larr; Back to App
+                    &larr; {{ $labels['back_to_app'] }}
                 </a>
             </div>
 
@@ -72,13 +72,24 @@
                     id="docs-search-input"
                     type="search"
                     x-model="query"
-                    placeholder="Search roles, modules, forms... (press /)"
+                    placeholder="{{ $labels['search_placeholder'] }}"
                     class="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
                 >
             </div>
 
             <!-- Right Controls -->
             <div class="flex items-center gap-2.5 flex-shrink-0">
+                <!-- EN / ID Language Switcher -->
+                <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900 text-xs font-semibold">
+                    <a
+                        href="{{ route('guidebook.index', ['section' => $activeSlug, 'lang' => 'en']) }}"
+                        class="px-2 py-1 rounded-md transition-colors {{ $lang === 'en' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100' }}"
+                    >EN</a>
+                    <a
+                        href="{{ route('guidebook.index', ['section' => $activeSlug, 'lang' => 'id']) }}"
+                        class="px-2 py-1 rounded-md transition-colors {{ $lang === 'id' ? 'bg-primary-600 text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100' }}"
+                    >ID</a>
+                </div>
                 <x-badge type="secondary" class="hidden sm:inline-flex">{{ $userRoleLabel }}</x-badge>
                 <button
                     type="button"
@@ -109,7 +120,7 @@
                     <input
                         type="search"
                         x-model="query"
-                        placeholder="Search docs..."
+                        placeholder="{{ $labels['search_mobile'] }}"
                         class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
                     >
                 </div>
@@ -130,7 +141,7 @@
                                     >
                                         <span class="truncate">{{ $item['title'] }}</span>
                                         @if($item['slug'] === $primaryRoleSlug)
-                                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex-shrink-0">You</span>
+                                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 flex-shrink-0">{{ $labels['you'] }}</span>
                                         @endif
                                     </a>
                                 </li>
@@ -147,7 +158,7 @@
                 <div class="flex flex-wrap items-center gap-2 mb-4">
                     <x-badge type="info">{{ $activeSection['group'] }}</x-badge>
                     @if($activeSlug === $primaryRoleSlug)
-                        <x-badge type="success">Recommended for your role</x-badge>
+                        <x-badge type="success">{{ $labels['recommended'] }}</x-badge>
                     @endif
                 </div>
 
@@ -159,7 +170,7 @@
                 <div class="mt-12 pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     @if($prevSection)
                         <a href="{{ route('guidebook.index', ['section' => $prevSection['slug']]) }}" class="group p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-primary-400 dark:hover:border-primary-500 transition-colors">
-                            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">&larr; Previous</div>
+                            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">&larr; {{ $labels['previous'] }}</div>
                             <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary-600 dark:group-hover:text-primary-400">{{ $prevSection['title'] }}</div>
                         </a>
                     @else
@@ -168,7 +179,7 @@
 
                     @if($nextSection)
                         <a href="{{ route('guidebook.index', ['section' => $nextSection['slug']]) }}" class="group p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-primary-400 dark:hover:border-primary-500 transition-colors text-right">
-                            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Next &rarr;</div>
+                            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ $labels['next'] }} &rarr;</div>
                             <div class="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-primary-600 dark:group-hover:text-primary-400">{{ $nextSection['title'] }}</div>
                         </a>
                     @endif
@@ -180,7 +191,7 @@
         <aside class="hidden xl:block w-56 flex-shrink-0">
             <div class="sticky top-24 py-6 max-h-[calc(100vh-6rem)] overflow-y-auto">
                 <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
-                    On this page
+                    {{ $labels['on_this_page'] }}
                 </h4>
                 @if(!empty($toc))
                     <ul class="space-y-1.5 border-l border-slate-200 dark:border-slate-800 pl-3">
@@ -196,7 +207,7 @@
                         @endforeach
                     </ul>
                 @else
-                    <p class="text-xs text-slate-400">No subsections.</p>
+                    <p class="text-xs text-slate-400">{{ $labels['no_subsections'] }}</p>
                 @endif
             </div>
         </aside>
