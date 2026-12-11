@@ -85,10 +85,30 @@ class CustomerController extends Controller
 
     public function updatePpapConfig(Request $request, Customer $customer)
     {
-        $config = $request->input('ppap_config', []);
+        $validated = $request->validate([
+            'default_submission_level' => 'nullable|integer|min:1|max:5',
+            'ppk_threshold' => 'nullable|numeric|min:0',
+            'cpk_threshold' => 'nullable|numeric|min:0',
+            'psw_format' => 'nullable|string|max:120',
+            'imds_required' => 'nullable|boolean',
+            'csr_notes' => 'nullable|string|max:2000',
+            'ppap_config' => 'nullable|array',
+        ]);
+
+        $config = array_merge(
+            is_array($customer->ppap_config) ? $customer->ppap_config : [],
+            $validated['ppap_config'] ?? []
+        );
+
+        foreach (['default_submission_level', 'ppk_threshold', 'cpk_threshold', 'psw_format', 'imds_required', 'csr_notes'] as $key) {
+            if (array_key_exists($key, $validated) && $validated[$key] !== null) {
+                $config[$key] = $validated[$key];
+            }
+        }
+
         $customer->update(['ppap_config' => $config]);
 
-        $this->auditService->log('updated', 'Customer', $customer->id, null, 'Updated Customer PPAP matrix configuration');
+        $this->auditService->log('updated', 'Customer', $customer->id, null, 'Updated Customer PPAP / CSR configuration');
 
         return back()->with('success', 'Customer PPAP Submission Matrix updated.');
     }

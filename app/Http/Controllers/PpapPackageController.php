@@ -105,20 +105,23 @@ class PpapPackageController extends Controller
 
     public function store(StorePpapPackageRequest $request)
     {
-        $ppap = PpapPackage::create(array_merge($request->validated(), [
+        $validated = $request->validated();
+        $part = Part::with('customer')->find($validated['part_id']);
+        $customer = $part?->customer;
+        $level = isset($validated['level']) && $validated['level'] !== null
+            ? (int) $validated['level']
+            : ($customer?->getDefaultSubmissionLevel() ?? 3);
+
+        $ppap = PpapPackage::create(array_merge($validated, [
+            'level' => $level,
+            'submission_level' => 'level_'.$level,
             'owner_id' => auth()->id() ?? $request->owner_id ?? null,
             'status' => 'draft',
         ]));
-        
-        foreach (PpapElementDefinition::activeElementsMap() as $elementKey => $elementName) {
-            $ppap->elements()->create([
-                'element_type' => $elementKey,
-                'element_name' => $elementName,
-                'approval_status' => 'pending'
-            ]);
-        }
 
-        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, 'PPAP Package created with configurable standard elements');
+        $ppap->initializeOrSyncElements($customer);
+
+        $this->auditService->log('created', 'PpapPackage', $ppap->id, null, "PPAP Package created at level {$level} with customer CSR element requirements");
 
         return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Quality Vault initialized.');
     }
@@ -148,7 +151,14 @@ class PpapPackageController extends Controller
 
     public function update(Request $request, PpapPackage $ppap)
     {
-        $ppap->update($request->validate(['level' => 'required|in:1,2,3,4,5']));
+        $data = $request->validate(['level' => 'required|in:1,2,3,4,5']);
+        $level = (int) $data['level'];
+        $ppap->update([
+            'level' => $level,
+            'submission_level' => 'level_'.$level,
+        ]);
+        $ppap->initializeOrSyncElements($ppap->part?->customer);
+
         return redirect()->route('ppap.show', $ppap)->with('success', 'PPAP Package updated.');
     }
 

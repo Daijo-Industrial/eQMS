@@ -13,7 +13,8 @@ class ReleaseControlService
 {
     public function __construct(
         protected WorkflowEngine $workflowEngine,
-        protected AuditService $auditService
+        protected AuditService $auditService,
+        protected BomHierarchyService $bomHierarchy
     ) {}
 
     /**
@@ -96,6 +97,45 @@ class ReleaseControlService
 
         if ($activeChangeRequests > 0) {
             $blockers[] = "{$activeChangeRequests} active Engineering Change Request(s) must be resolved before release.";
+        }
+
+        // 4. Check required BOM child PPAP readiness
+        foreach ($this->bomHierarchy->getBomBlockers($revision) as $bomBlocker) {
+            $blockers[] = $bomBlocker;
+        }
+
+        // 5. Check active/unresolved Change Requests affecting descendant BOM child parts/revisions
+        $descendants = $this->bomHierarchy->getDescendantBomItems($revision);
+        $childPartIds = $descendants->pluck('child_part_id')->unique()->values()->all();
+        $childRevisionIds = $descendants
+            ->map(fn ($item) => $item->resolvedChildRevision()?->id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (! empty($childPartIds) || ! empty($childRevisionIds)) {
+            $childActiveEcrs = ChangeRequest::query()
+                ->where(function ($q) use ($childPartIds, $childRevisionIds) {
+                    if (! empty($childPartIds)) {
+                        $q->orWhere(function ($sub) use ($childPartIds) {
+                            $sub->whereIn('affected_entity_type', ['Part', Part::class])
+                                ->whereIn('affected_entity_id', $childPartIds);
+                        });
+                    }
+                    if (! empty($childRevisionIds)) {
+                        $q->orWhere(function ($sub) use ($childRevisionIds) {
+                            $sub->whereIn('affected_entity_type', ['PartRevision', PartRevision::class])
+                                ->whereIn('affected_entity_id', $childRevisionIds);
+                        });
+                    }
+                })
+                ->whereNotIn('status', ['resolved', 'rejected'])
+                ->count();
+
+            if ($childActiveEcrs > 0) {
+                $blockers[] = "{$childActiveEcrs} active BOM child Engineering Change Request(s) must be resolved before release.";
+            }
         }
 
         return [

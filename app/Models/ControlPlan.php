@@ -33,7 +33,9 @@ class ControlPlan extends Model
         'type',
         'content',
         'status',
-        'effective_date'
+        'effective_date',
+        'needs_review',
+        'review_reason',
     ];
 
     public function pfmea(): BelongsTo
@@ -56,6 +58,7 @@ class ControlPlan extends Model
         return [
             'content' => 'array',
             'status' => \App\Enums\DocumentStatus::class,
+            'needs_review' => 'boolean',
         ];
     }
 

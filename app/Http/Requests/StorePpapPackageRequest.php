@@ -15,7 +15,7 @@ class StorePpapPackageRequest extends FormRequest
     {
         return [
             'part_id' => 'required|exists:parts,id',
-            'level' => 'required|in:1,2,3,4,5',
+            'level' => 'nullable|in:1,2,3,4,5',
             'due_date' => 'nullable|date',
         ];
     }

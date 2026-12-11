@@ -29,7 +29,9 @@ class Pfmea extends Model
         'part_id',
         'dfmea_id',
         'owner_id',
-        'status'
+        'status',
+        'needs_review',
+        'review_reason',
     ];
 
     /**
@@ -39,6 +41,7 @@ class Pfmea extends Model
      */
     protected $casts = [
         'status' => \App\Enums\DocumentStatus::class,
+        'needs_review' => 'boolean',
     ];
 
     public function getDocumentNumberAttribute(): string

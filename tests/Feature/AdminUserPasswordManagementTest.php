@@ -13,7 +13,7 @@ class AdminUserPasswordManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createUserWithRole(string $roleName, string $displayName = null): User
+    private function createUserWithRole(string $roleName, ?string $displayName = null): User
     {
         $user = User::factory()->create([
             'password' => Hash::make('original-password-123'),

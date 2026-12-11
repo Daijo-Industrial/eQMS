@@ -40,6 +40,51 @@ class Customer extends Model
     }
 
     /**
+     * Standard AIAG PPAP 4th Edition default element requirement type for a submission level.
+     */
+    public static function defaultElementRequirementType(int $elementNumber, string $submissionLevel = 'level_3'): string
+    {
+        return match ($submissionLevel) {
+            'level_1' => in_array($elementNumber, [18, 11], true) ? 'submit' : 'retain',
+            'level_2' => in_array($elementNumber, [1, 2, 3, 5, 7, 18], true) ? 'submit' : 'retain',
+            'level_3' => 'submit',
+            'level_4' => in_array($elementNumber, [1, 2, 3, 5, 7, 18], true) ? 'submit' : 'retain',
+            'level_5' => 'retain',
+            default => 'submit',
+        };
+    }
+
+    /**
+     * Return this customer's default PPAP submission level (1-5).
+     */
+    public function getDefaultSubmissionLevel(): int
+    {
+        $raw = is_array($this->ppap_config) ? ($this->ppap_config['default_submission_level'] ?? 3) : 3;
+        $level = (int) $raw;
+
+        return ($level >= 1 && $level <= 5) ? $level : 3;
+    }
+
+    /**
+     * Return normalized Customer-Specific Requirement (CSR) profile defaults.
+     *
+     * @return array{default_submission_level: int, ppk_threshold: float, cpk_threshold: float, psw_format: ?string, imds_required: bool, notes: ?string}
+     */
+    public function getCsrProfile(): array
+    {
+        $cfg = is_array($this->ppap_config) ? $this->ppap_config : [];
+
+        return [
+            'default_submission_level' => $this->getDefaultSubmissionLevel(),
+            'ppk_threshold' => isset($cfg['ppk_threshold']) ? (float) $cfg['ppk_threshold'] : 1.67,
+            'cpk_threshold' => isset($cfg['cpk_threshold']) ? (float) $cfg['cpk_threshold'] : 1.33,
+            'psw_format' => $cfg['psw_format'] ?? null,
+            'imds_required' => (bool) ($cfg['imds_required'] ?? false),
+            'notes' => $cfg['csr_notes'] ?? null,
+        ];
+    }
+
+    /**
      * Get default AIAG PPAP Element requirement type for a given submission level.
      * Requirement types: 'submit' (S), 'retain' (R), 'waived' (N/A)
      */
@@ -50,14 +95,6 @@ class Customer extends Model
             return $this->ppap_config[$submissionLevel][$elementNumber];
         }
 
-        // Standard AIAG PPAP 4th Edition Default Level Matrices
-        return match ($submissionLevel) {
-            'level_1' => in_array($elementNumber, [18, 11]) ? 'submit' : 'retain', // Warrant + Appearance
-            'level_2' => in_array($elementNumber, [1, 2, 3, 5, 7, 18]) ? 'submit' : 'retain',
-            'level_3' => 'submit', // All 18 elements submitted to customer
-            'level_4' => in_array($elementNumber, [1, 2, 3, 5, 7, 18]) ? 'submit' : 'retain',
-            'level_5' => 'retain', // Reviewed at supplier location
-            default => 'submit',
-        };
+        return static::defaultElementRequirementType($elementNumber, $submissionLevel);
     }
 }

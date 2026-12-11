@@ -156,27 +156,33 @@ class Part extends Model
     }
 
     /**
+     * Get BOM rows where this part is used as a child component.
+     */
+    public function usedInBomItems(): HasMany
+    {
+        return $this->hasMany(PartBomItem::class, 'child_part_id');
+    }
+
+    /**
      * Get or auto-initialize the primary PPAP Quality Vault for this Part.
      */
     public function getPrimaryPpapPackageAttribute(): PpapPackage
     {
         $package = $this->ppapPackages()->first();
         if (!$package) {
+            $customer = $this->customer;
+            $level = $customer?->getDefaultSubmissionLevel() ?? 3;
+
             $package = $this->ppapPackages()->create([
                 'part_revision_id' => $this->latestRevision()?->id,
                 'supplier_id' => $this->supplier_id,
                 'owner_id' => $this->owner_id ?? auth()->id(),
-                'level' => 3,
+                'level' => $level,
+                'submission_level' => 'level_'.$level,
                 'status' => 'draft',
             ]);
 
-            foreach (PpapElementDefinition::activeElementsMap() as $elementKey => $elementName) {
-                $package->elements()->create([
-                    'element_type' => $elementKey,
-                    'element_name' => $elementName,
-                    'approval_status' => 'pending'
-                ]);
-            }
+            $package->initializeOrSyncElements($customer);
         }
 
         return $package;

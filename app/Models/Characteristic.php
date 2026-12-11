@@ -28,7 +28,8 @@ class Characteristic extends Model
         'specification',
         'tolerance',
         'measurement_method',
-        'notes'
+        'notes',
+        'is_critical',
     ];
 
     /**
@@ -57,5 +58,13 @@ class Characteristic extends Model
     public function drawingRevision(): BelongsTo
     {
         return $this->belongsTo(DrawingRevision::class);
+    }
+
+    /**
+     * Get polymorphic links tying this characteristic across Core Tools.
+     */
+    public function links(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(CharacteristicLink::class);
     }
 }

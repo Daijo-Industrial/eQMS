@@ -44,6 +44,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('part-revisions/{partRevision}/release', [PartController::class, 'releaseRevision'])->name('part-revisions.release')->middleware('role:admin,quality_engineer');
     Route::get('part-revisions/{partRevision}/compare/{otherRevision}', [PartController::class, 'compareRevisions'])->name('part-revisions.compare');
     Route::get('parts/{part}/traceability', [PartController::class, 'traceability'])->name('parts.traceability');
+    Route::middleware('role:admin,engineering,quality_engineer')->group(function () {
+        Route::post('parts/{part}/revisions/{partRevision}/bom', [App\Http\Controllers\PartBomController::class, 'store'])->name('parts.bom.store');
+        Route::patch('parts/{part}/revisions/{partRevision}/bom/{bomItem}', [App\Http\Controllers\PartBomController::class, 'update'])->name('parts.bom.update');
+        Route::delete('parts/{part}/revisions/{partRevision}/bom/{bomItem}', [App\Http\Controllers\PartBomController::class, 'destroy'])->name('parts.bom.destroy');
+    });
     
     // Engineering Routes (Drawings, DFMEA, Change Requests)
     Route::middleware('role:admin,engineering,quality_engineer')->group(function () {

@@ -24,11 +24,16 @@ class WorkflowEngine
 {
     protected AuditService $auditService;
     protected DependencyGraphService $dependencyGraph;
+    protected BomHierarchyService $bomHierarchy;
 
-    public function __construct(AuditService $auditService, ?DependencyGraphService $dependencyGraph = null)
-    {
+    public function __construct(
+        AuditService $auditService,
+        ?DependencyGraphService $dependencyGraph = null,
+        ?BomHierarchyService $bomHierarchy = null
+    ) {
         $this->auditService = $auditService;
         $this->dependencyGraph = $dependencyGraph ?? app(DependencyGraphService::class);
+        $this->bomHierarchy = $bomHierarchy ?? app(BomHierarchyService::class);
     }
 
     public function trigger(string $entityType, string $event, $entity): void
@@ -138,79 +143,76 @@ class WorkflowEngine
         $graphNodes = $this->dependencyGraph->getDownstreamGraph($entityType, $entityId);
         $seen = [];
 
-        foreach ($graphNodes as $node) {
-            $key = "{$node['entity_type']}:{$node['entity_id']}";
+        $pushUnique = function (string $type, int $id, string $name, string $details) use (&$impacted, &$seen): void {
+            $key = "{$type}:{$id}";
+            if (isset($seen[$key])) {
+                return;
+            }
             $seen[$key] = true;
             $impacted[] = [
-                'entity_type' => $node['entity_type'],
-                'entity_id' => $node['entity_id'],
-                'name' => "{$node['entity_type']} #{$node['entity_id']}",
-                'details' => "Dependency: {$node['dependency_type']}",
+                'entity_type' => $type,
+                'entity_id' => $id,
+                'name' => $name,
+                'details' => $details,
             ];
+        };
+
+        foreach ($graphNodes as $node) {
+            $pushUnique(
+                $node['entity_type'],
+                (int) $node['entity_id'],
+                "{$node['entity_type']} #{$node['entity_id']}",
+                "Dependency: {$node['dependency_type']}"
+            );
         }
 
         // Collect downstream entities in dependency chain
         foreach ($part->drawings as $d) {
-            $impacted[] = [
-                'entity_type' => 'Drawing',
-                'entity_id' => $d->id,
-                'name' => $d->title ?? "Drawing #{$d->id}",
-                'details' => "Status: " . ($d->status?->value ?? (string)$d->status)
-            ];
+            $pushUnique('Drawing', (int) $d->id, $d->title ?? "Drawing #{$d->id}", 'Status: '.($d->status?->value ?? (string) $d->status));
         }
 
         foreach ($part->dfmeas as $df) {
-            $impacted[] = [
-                'entity_type' => 'DFMEA',
-                'entity_id' => $df->id,
-                'name' => $df->title ?? "DFMEA #{$df->id}",
-                'details' => "Status: " . ($df->status?->value ?? (string)$df->status)
-            ];
+            $pushUnique('DFMEA', (int) $df->id, $df->title ?? "DFMEA #{$df->id}", 'Status: '.($df->status?->value ?? (string) $df->status));
         }
 
         foreach ($part->pfmeas as $pf) {
-            $impacted[] = [
-                'entity_type' => 'PFMEA',
-                'entity_id' => $pf->id,
-                'name' => $pf->title ?? "PFMEA #{$pf->id}",
-                'details' => "Status: " . ($pf->status?->value ?? (string)$pf->status)
-            ];
+            $pushUnique('PFMEA', (int) $pf->id, $pf->title ?? "PFMEA #{$pf->id}", 'Status: '.($pf->status?->value ?? (string) $pf->status));
         }
 
         foreach ($part->processFlows as $flow) {
-            $impacted[] = [
-                'entity_type' => 'ProcessFlow',
-                'entity_id' => $flow->id,
-                'name' => $flow->title ?? "Process Flow #{$flow->id}",
-                'details' => "Revision: {$flow->revision}"
-            ];
+            $pushUnique('ProcessFlow', (int) $flow->id, $flow->title ?? "Process Flow #{$flow->id}", "Revision: {$flow->revision}");
         }
 
         foreach ($part->controlPlans as $cp) {
-            $impacted[] = [
-                'entity_type' => 'ControlPlan',
-                'entity_id' => $cp->id,
-                'name' => $cp->title ?? "Control Plan #{$cp->id}",
-                'details' => "Type: {$cp->type}"
-            ];
+            $pushUnique('ControlPlan', (int) $cp->id, $cp->title ?? "Control Plan #{$cp->id}", "Type: {$cp->type}");
         }
 
         foreach ($part->workInstructions as $wi) {
-            $impacted[] = [
-                'entity_type' => 'WorkInstruction',
-                'entity_id' => $wi->id,
-                'name' => $wi->title ?? "Work Instruction #{$wi->id}",
-                'details' => $wi->locked ? 'Locked' : 'Unlocked'
-            ];
+            $pushUnique('WorkInstruction', (int) $wi->id, $wi->title ?? "Work Instruction #{$wi->id}", $wi->locked ? 'Locked' : 'Unlocked');
         }
 
         foreach ($part->ppapPackages as $ppap) {
-            $impacted[] = [
-                'entity_type' => 'PpapPackage',
-                'entity_id' => $ppap->id,
-                'name' => "PPAP Level {$ppap->level} Package",
-                'details' => "Status: " . ($ppap->status?->value ?? (string)$ppap->status)
-            ];
+            $pushUnique('PpapPackage', (int) $ppap->id, "PPAP Level {$ppap->level} Package", 'Status: '.($ppap->status?->value ?? (string) $ppap->status));
+        }
+
+        // Recursively propagate upward through BOM to parent assemblies and their PPAP packages
+        $ancestors = $this->bomHierarchy->getAncestorParts($part->id);
+        foreach ($ancestors as $ancestor) {
+            $parentPart = $ancestor['part'];
+            $parentRev = $ancestor['part_revision'];
+            $reason = "Parent assembly impacted via BOM from Part {$part->part_number}";
+
+            $pushUnique('Part', (int) $parentPart->id, $parentPart->part_number, $reason);
+            $pushUnique('PartRevision', (int) $parentRev->id, "{$parentPart->part_number} Rev {$parentRev->revision}", $reason);
+
+            foreach ($parentPart->ppapPackages as $parentPpap) {
+                $pushUnique(
+                    'PpapPackage',
+                    (int) $parentPpap->id,
+                    "PPAP Level {$parentPpap->level} ({$parentPart->part_number})",
+                    $reason
+                );
+            }
         }
 
         return $impacted;

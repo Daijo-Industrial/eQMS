@@ -28,12 +28,57 @@ class PpapPackage extends Model
         'supplier_id',
         'owner_id',
         'level',
+        'submission_level',
         'submission_reason',
         'status',
         'submission_date',
         'due_date',
-        'effective_date'
+        'effective_date',
+        'needs_review',
+        'review_reason',
     ];
+
+    /**
+     * Initialize or resync standard PPAP elements using the customer's CSR matrix.
+     */
+    public function initializeOrSyncElements(?Customer $customer = null): void
+    {
+        $customer = $customer ?? $this->part?->customer;
+        $level = (int) ($this->level ?: ($customer?->getDefaultSubmissionLevel() ?? 3));
+        $submissionLevel = 'level_'.$level;
+
+        if ($this->submission_level !== $submissionLevel || (int) $this->level !== $level) {
+            $this->update([
+                'level' => $level,
+                'submission_level' => $submissionLevel,
+            ]);
+        }
+
+        $index = 0;
+        foreach (PpapElementDefinition::activeElementsMap() as $elementKey => $elementName) {
+            $index++;
+            $elNum = $index;
+            if (preg_match('/element_(\d+)/', (string) $elementKey, $m)) {
+                $elNum = (int) $m[1];
+            }
+
+            $requirementType = $customer
+                ? $customer->getElementRequirementType($elNum, $submissionLevel)
+                : Customer::defaultElementRequirementType($elNum, $submissionLevel);
+
+            $existing = $this->elements()->where('element_type', $elementKey)->first();
+            if ($existing) {
+                $existing->update(['requirement_type' => $requirementType]);
+            } else {
+                $this->elements()->create([
+                    'element_type' => $elementKey,
+                    'element_name' => $elementName,
+                    'approval_status' => 'pending',
+                    'requirement_type' => $requirementType,
+                ]);
+            }
+        }
+    }
 
     /**
      * The attributes that should be cast.
@@ -45,6 +90,7 @@ class PpapPackage extends Model
         'submission_date' => 'datetime',
         'due_date' => 'datetime',
         'effective_date' => 'datetime',
+        'needs_review' => 'boolean',
     ];
 
     /**

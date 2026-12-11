@@ -3,7 +3,11 @@
 namespace App\Services;
 
 use App\Models\ArtifactDependency;
+use App\Models\Characteristic;
+use App\Models\CharacteristicLink;
+use App\Models\ControlPlan;
 use App\Models\Part;
+use App\Models\Pfmea;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -109,6 +113,26 @@ class DependencyGraphService
             } else {
                 $this->syncLink($part, $pfmea);
             }
+
+            foreach ($part->processFlows as $flow) {
+                $this->syncLink($flow, $pfmea, 'process_flow_to_pfmea');
+            }
+        }
+
+        foreach ($part->characteristics as $char) {
+            $char->loadMissing('links');
+            foreach ($char->links as $link) {
+                ArtifactDependency::updateOrCreate(
+                    [
+                        'source_entity_type' => 'Characteristic',
+                        'source_entity_id' => $char->getKey(),
+                        'target_entity_type' => class_basename($link->linkable_type),
+                        'target_entity_id' => $link->linkable_id,
+                        'dependency_type' => 'characteristic_'.$link->role,
+                    ],
+                    ['required' => true]
+                );
+            }
         }
 
         foreach ($part->controlPlans as $cp) {
@@ -130,5 +154,66 @@ class DependencyGraphService
         foreach ($part->ppapPackages as $ppap) {
             $this->syncLink($part, $ppap);
         }
+    }
+
+    /**
+     * Flag linked PFMEA, Control Plan, and active PPAP packages for review
+     * when a special characteristic or risk rating changes.
+     */
+    public function flagDownstreamForReview(Characteristic $characteristic, string $reason): void
+    {
+        $characteristic->loadMissing(['links', 'part.ppapPackages']);
+
+        $pfmeaIds = [];
+        $controlPlanIds = [];
+
+        foreach ($characteristic->links as $link) {
+            $type = class_basename($link->linkable_type);
+            if ($type === 'Pfmea') {
+                $pfmeaIds[] = (int) $link->linkable_id;
+            } elseif ($type === 'ControlPlan') {
+                $controlPlanIds[] = (int) $link->linkable_id;
+            }
+        }
+
+        if (! empty($pfmeaIds)) {
+            Pfmea::whereIn('id', $pfmeaIds)->update([
+                'needs_review' => true,
+                'review_reason' => $reason,
+            ]);
+        }
+
+        // Also flag Control Plans linked directly OR referencing any flagged PFMEA
+        $cpQuery = ControlPlan::query();
+        $hasCpCondition = false;
+        if (! empty($controlPlanIds)) {
+            $cpQuery->orWhereIn('id', $controlPlanIds);
+            $hasCpCondition = true;
+        }
+        if (! empty($pfmeaIds)) {
+            $cpQuery->orWhereIn('pfmea_id', $pfmeaIds);
+            $hasCpCondition = true;
+        }
+        if ($hasCpCondition) {
+            $cpQuery->update([
+                'needs_review' => true,
+                'review_reason' => $reason,
+            ]);
+        }
+
+        if ($characteristic->part) {
+            $characteristic->part->ppapPackages()->update([
+                'needs_review' => true,
+                'review_reason' => $reason,
+            ]);
+        }
+
+        app(AuditService::class)->log(
+            'review_flagged',
+            'Characteristic',
+            $characteristic->id,
+            null,
+            "Downstream Core Tools & PPAP flagged for review: {$reason}"
+        );
     }
 }

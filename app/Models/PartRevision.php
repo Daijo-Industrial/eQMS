@@ -63,6 +63,34 @@ class PartRevision extends Model
         return $this->hasMany(ApqpGateProgress::class)->orderBy('gate_number');
     }
 
+    public function bomItems(): HasMany
+    {
+        return $this->hasMany(PartBomItem::class, 'parent_part_revision_id')->orderBy('sort_order');
+    }
+
+    /**
+     * Calculate child BOM PPAP readiness metrics for this revision.
+     *
+     * @return array{total: int, required: int, satisfied: int, blocking: int, percent: int}
+     */
+    public function getBomReadinessAttribute(): array
+    {
+        $items = $this->bomItems()->with(['childPart.ppapPackages', 'childRevision.ppapPackages'])->get();
+        $total = $items->count();
+        $requiredItems = $items->where('is_ppap_required', true);
+        $required = $requiredItems->count();
+        $satisfied = $requiredItems->filter(fn (PartBomItem $item) => $item->isSatisfied())->count();
+        $blocking = $required - $satisfied;
+
+        return [
+            'total' => $total,
+            'required' => $required,
+            'satisfied' => $satisfied,
+            'blocking' => $blocking,
+            'percent' => $required > 0 ? (int) round(($satisfied / $required) * 100) : 100,
+        ];
+    }
+
     public function initializeApqpGates(): void
     {
         foreach (ApqpGateProgress::STANDARD_GATES as $num => $name) {
