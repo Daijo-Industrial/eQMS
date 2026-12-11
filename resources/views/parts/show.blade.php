@@ -273,7 +273,7 @@
 
     <!-- Tab 5: BOM Hierarchy & Where-Used -->
     <div x-show="mainTab === 'bom'" x-cloak class="space-y-6">
-        <x-card header="BOM Hierarchy &amp; Tier-3 PPAP Readiness">
+        <x-card header="BOM Hierarchy & Tier-3 PPAP Readiness">
             @if($latestRevision)
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
                     <div class="text-sm text-slate-700 dark:text-slate-300">

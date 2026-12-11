@@ -64,7 +64,7 @@
     </x-card>
 
     <!-- Customer CSR Profile & PPAP Submission Matrix -->
-    <x-card header="CSR Profile &amp; PPAP Submission Matrix">
+    <x-card header="CSR Profile & PPAP Submission Matrix">
         <form action="{{ route('customers.ppap-config', $customer) }}" method="POST" class="space-y-6">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
