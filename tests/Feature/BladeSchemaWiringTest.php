@@ -219,4 +219,16 @@ class BladeSchemaWiringTest extends TestCase
             'entity_id' => $pfmea->id,
         ]);
     }
+
+    public function test_admin_can_access_parts_trash_with_soft_deleted_part(): void
+    {
+        $admin = $this->makeUserWithRole('admin');
+        $part = Part::create(['part_number' => 'DEL-001', 'name' => 'Deleted Part', 'revision' => 'A', 'status' => 'draft']);
+        $part->delete();
+
+        $this->actingAs($admin)
+            ->get(route('admin.parts.trash'))
+            ->assertOk()
+            ->assertSee('DEL-001', false);
+    }
 }

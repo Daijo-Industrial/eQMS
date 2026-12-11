@@ -164,6 +164,14 @@ class Part extends Model
     }
 
     /**
+     * Get Change Requests targeting this part.
+     */
+    public function changeRequests(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(ChangeRequest::class, 'affected', 'affected_entity_type', 'affected_entity_id');
+    }
+
+    /**
      * Get or auto-initialize the primary PPAP Quality Vault for this Part.
      */
     public function getPrimaryPpapPackageAttribute(): PpapPackage
