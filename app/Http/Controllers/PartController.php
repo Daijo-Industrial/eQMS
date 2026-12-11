@@ -190,11 +190,20 @@ class PartController extends Controller
 
     public function destroy(Part $part)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+        $isInternalEditor = $user && $user->hasAnyRole(['engineering', 'quality_engineer']);
+        $statusVal = $part->status instanceof \BackedEnum ? $part->status->value : (string) $part->status;
+
+        if (! $isAdmin && ! ($isInternalEditor && ! $part->effectiveRevision() && in_array($statusVal, ['draft', 'rejected', 'review_required'], true))) {
+            return back()->with('error', 'Only draft, review-required, or rejected parts without a released revision can be moved to Trash by non-admin users.');
+        }
+
         $part->delete();
 
-        $this->auditService->log('deleted', 'Part', $part->id, null, 'Part deleted');
+        $this->auditService->log('deleted', 'Part', $part->id, null, 'Part moved to Trash');
 
-        return redirect()->route('parts.index')->with('success', 'Part deleted successfully.');
+        return redirect()->route('parts.index')->with('success', 'Part moved to Trash.');
     }
 
     public function requestApproval(Part $part)

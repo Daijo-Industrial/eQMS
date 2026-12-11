@@ -52,6 +52,13 @@
                     <x-button type="submit" variant="primary" size="sm">Submit for Approval</x-button>
                 </form>
             @endif
+            @if(!$isProductionOnly && (auth()->user()?->isAdmin() || (auth()->user()?->hasAnyRole(['engineering', 'quality_engineer']) && !$effectiveRev && in_array($statusVal, ['draft', 'rejected', 'review_required'], true))))
+                <form action="{{ route('parts.destroy', $part) }}" method="POST" class="inline" onsubmit="return confirm('Move {{ $part->part_number }} to Trash? An administrator can restore it if needed.');">
+                    @csrf
+                    @method('DELETE')
+                    <x-button type="submit" variant="danger" size="sm">Move to Trash</x-button>
+                </form>
+            @endif
         </x-slot:actions>
     </x-page-header>
 
@@ -61,12 +68,18 @@
     <x-card :compact="true">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <!-- Readiness Meter -->
-            <div class="flex items-center gap-3 min-w-[200px]">
-                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Readiness</div>
-                <div class="w-28 bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+            @php
+                $gates = $latestRevision?->apqpGates ?? collect();
+                $approvedGatesCount = $gates->where('status', 'approved')->count();
+                $totalGatesCount = $gates->count() > 0 ? $gates->count() : 6;
+            @endphp
+            <div class="flex items-center gap-3 min-w-[240px]">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">APQP Release Readiness</div>
+                <div class="w-24 bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
                     <div class="h-2 rounded-full transition-all {{ $readinessPercent >= 100 ? 'bg-emerald-500' : 'bg-primary-600' }}" style="width: {{ $readinessPercent }}%"></div>
                 </div>
                 <span class="text-sm font-bold font-mono text-slate-900 dark:text-slate-100">{{ $readinessPercent }}%</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">({{ $approvedGatesCount }} of {{ $totalGatesCount }} Gates)</span>
             </div>
 
             <!-- Effective Revision Chip -->
