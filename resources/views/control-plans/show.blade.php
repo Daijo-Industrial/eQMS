@@ -25,6 +25,9 @@
 {{-- Approval Rejection Warning Banner --}}
 <x-rejection-banner :approvable="$controlPlan" />
 
+{{-- Golden Thread Change Review Warning Banner --}}
+<x-review-warning-banner :entity="$controlPlan" entityType="ControlPlan" label="Control Plan" />
+
 <div class="space-y-6">
     <x-card header="Control Plan Information & APQP Traceability">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -150,6 +153,8 @@
             @endforelse
         </x-data-table>
     </x-card>
+
+    <x-linked-characteristics-card entityType="ControlPlan" :entityId="$controlPlan->id" />
 </div>
 
 <!-- Add Control Item Modal -->

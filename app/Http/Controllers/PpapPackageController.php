@@ -98,7 +98,7 @@ class PpapPackageController extends Controller
 
     public function create()
     {
-        $parts = Part::whereNotIn('status', ['rejected', 'archived'])->get();
+        $parts = Part::with(['customer', 'supplier'])->whereNotIn('status', ['rejected', 'archived'])->get();
         $suppliers = Supplier::all();
         return view('ppap.create', compact('parts', 'suppliers'));
     }

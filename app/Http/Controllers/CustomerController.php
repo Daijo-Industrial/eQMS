@@ -49,7 +49,10 @@ class CustomerController extends Controller
     public function show(Customer $customer)
     {
         $customer->load(['parts.ppapPackages', 'parts.drawings', 'parts.dfmeas', 'parts.pfmeas']);
-        return view('customers.show', compact('customer'));
+        $csrProfile = $customer->getCsrProfile();
+        $elementDefinitions = \App\Models\PpapElementDefinition::activeElementsMap();
+
+        return view('customers.show', compact('customer', 'csrProfile', 'elementDefinitions'));
     }
 
     public function edit(Customer $customer)

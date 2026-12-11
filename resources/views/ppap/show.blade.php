@@ -119,6 +119,8 @@
         </x-slot:actions>
     </x-page-header>
 
+    <x-review-warning-banner :entity="$ppap" entityType="PpapPackage" label="PPAP Package" />
+
     <div class="space-y-6">
         <!-- Summary Stats Card -->
         <x-card header="Vault Summary & Readiness">
@@ -175,7 +177,25 @@
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Submission Level</dt>
-                    <dd class="mt-1 text-sm font-mono text-slate-900 dark:text-slate-100">Level {{ $ppap->level ?? 3 }}</dd>
+                    <dd class="mt-1 text-sm font-mono text-slate-900 dark:text-slate-100">
+                        Level {{ $ppap->level }}
+                        @if($ppap->submission_level)
+                            <span class="text-xs text-slate-500">({{ $ppap->submission_level }})</span>
+                        @endif
+                    </dd>
+                    @if($ppap->part?->customer)
+                        @php $csr = $ppap->part->customer->getCsrProfile(); @endphp
+                        <div class="mt-1 flex flex-wrap gap-1.5">
+                            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
+                                Ppk &ge; {{ $csr['ppk_threshold'] }}
+                            </span>
+                            @if($csr['imds_required'])
+                                <span class="text-[11px] px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-400 font-mono">
+                                    IMDS Required
+                                </span>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </dl>
         </x-card>
@@ -308,7 +328,17 @@
                             {{ $index + 1 }}
                         </td>
                         <td class="px-6 py-3.5 text-sm font-medium text-slate-900 dark:text-slate-100 min-w-[200px]">
-                            <div>{{ $element->element_name }}</div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span>{{ $element->element_name }}</span>
+                                @php $reqType = $element->requirement_type ?? 'submit'; @endphp
+                                @if($reqType === 'submit')
+                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-400">S</span>
+                                @elseif($reqType === 'retain')
+                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-500/10 border border-slate-500/30 text-slate-600 dark:text-slate-400">R</span>
+                                @else
+                                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">N/A</span>
+                                @endif
+                            </div>
                             @if($hasNative && $nativeRoute)
                                 <div class="mt-1">
                                     <a href="{{ $nativeRoute }}" class="inline-flex items-center text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:underline">

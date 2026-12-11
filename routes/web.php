@@ -77,6 +77,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     
     // Quality & Manufacturing Routes (PFMEA, Process Flows, Control Plans, Work Instructions)
+    Route::middleware('role:admin,quality_engineer')->group(function () {
+        Route::post('review-flags/acknowledge', [App\Http\Controllers\ReviewFlagController::class, 'acknowledge'])->name('review-flags.acknowledge');
+    });
+
     Route::middleware('role:admin,quality_engineer,engineering,production')->group(function () {
         Route::resource('pfmea', PfmeaController::class);
         Route::get('pfmea/{pfmea}/revisions/create', [PfmeaController::class, 'addRevision'])->name('pfmea.revisions.create');

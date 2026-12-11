@@ -110,13 +110,28 @@ class PartController extends Controller
             'workInstructions',
             'ppapPackages.elements',
             'characteristics',
+            'usedInBomItems.parentRevision.part',
         ]);
 
         $latestRevision = $part->revisions->first();
         if ($latestRevision) {
             $latestRevision->initializeApqpGates();
-            $latestRevision->load('apqpGates');
+            $latestRevision->load([
+                'apqpGates',
+                'bomItems.childPart.ppapPackages',
+                'bomItems.childRevision.ppapPackages',
+            ]);
         }
+
+        $bomReadiness = $latestRevision
+            ? $latestRevision->bom_readiness
+            : ['total' => 0, 'required' => 0, 'satisfied' => 0, 'blocking' => 0, 'percent' => 100];
+
+        $availableChildParts = Part::query()
+            ->where('id', '!=', $part->id)
+            ->whereNotIn('status', ['rejected', 'archived'])
+            ->orderBy('part_number')
+            ->get(['id', 'part_number', 'name', 'revision']);
 
         $releaseReadiness = $latestRevision
             ? $releaseControlService->canReleaseRevision($latestRevision)
@@ -125,7 +140,14 @@ class PartController extends Controller
         $dependencyGraph->syncPartChain($part);
         $traceabilityGraph = $dependencyGraph->getDownstreamGraph('Part', $part->id);
 
-        return view('parts.show', compact('part', 'latestRevision', 'releaseReadiness', 'traceabilityGraph'));
+        return view('parts.show', compact(
+            'part',
+            'latestRevision',
+            'releaseReadiness',
+            'traceabilityGraph',
+            'bomReadiness',
+            'availableChildParts'
+        ));
     }
 
     public function edit(Part $part)

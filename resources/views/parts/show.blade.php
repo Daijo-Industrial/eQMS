@@ -98,6 +98,7 @@
         <button @click="mainTab = 'revisions'" type="button" :class="mainTab === 'revisions' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Part Revisions ({{ $part->revisions->count() }})</button>
         <button @click="mainTab = 'traceability'" type="button" :class="mainTab === 'traceability' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Traceability Matrix ({{ $traceabilityGraph->count() }})</button>
         <button @click="mainTab = 'ppap'" type="button" :class="mainTab === 'ppap' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">PPAP Vaults ({{ $part->ppapPackages->count() }})</button>
+        <button @click="mainTab = 'bom'" type="button" :class="mainTab === 'bom' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">BOM &amp; Where-Used ({{ $latestRevision?->bomItems?->count() ?? 0 }})</button>
     </div>
 
     <!-- Tab 1: Quality Artifacts Matrix (preserves docSubTab Alpine state & labels) -->
@@ -268,6 +269,137 @@
                 <tr><td colspan="5" class="px-5 py-6 text-center text-sm text-slate-500">No PPAP packages initialized.</td></tr>
             @endforelse
         </x-data-table>
+    </div>
+
+    <!-- Tab 5: BOM Hierarchy & Where-Used -->
+    <div x-show="mainTab === 'bom'" x-cloak class="space-y-6">
+        <x-card header="BOM Hierarchy &amp; Tier-3 PPAP Readiness">
+            @if($latestRevision)
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="text-sm text-slate-700 dark:text-slate-300">
+                        Revision <span class="font-mono font-semibold">{{ $latestRevision->revision }}</span>:
+                        <span class="font-semibold">{{ $bomReadiness['satisfied'] }}/{{ $bomReadiness['required'] }}</span> required child PPAPs satisfied
+                        @if($bomReadiness['blocking'] > 0)
+                            <x-badge type="danger" class="ml-2">{{ $bomReadiness['blocking'] }} Blocking</x-badge>
+                        @else
+                            <x-badge type="success" class="ml-2">Ready</x-badge>
+                        @endif
+                    </div>
+                    <div class="w-48 bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                        <div class="h-2.5 rounded-full {{ $bomReadiness['percent'] >= 100 ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ $bomReadiness['percent'] }}%"></div>
+                    </div>
+                </div>
+
+                <x-data-table :headers="['Child Part #', 'Name', 'Sourcing', 'Qty', 'PPAP Status', 'Required', 'Actions']">
+                    @forelse($latestRevision->bomItems as $item)
+                        @php $childStatus = $item->childPpapStatus(); @endphp
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            <td class="px-5 py-3 font-mono font-semibold">
+                                @if($item->childPart)
+                                    <a href="{{ route('parts.show', $item->childPart) }}" class="text-blue-600 dark:text-blue-400 hover:underline">{{ $item->childPart->part_number }}</a>
+                                @else
+                                    #{{ $item->child_part_id }}
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 text-sm">{{ $item->childPart?->name ?? '—' }}</td>
+                            <td class="px-5 py-3 text-xs capitalize">{{ str_replace('_', ' ', $item->sourcing_type) }}</td>
+                            <td class="px-5 py-3 font-mono text-xs">{{ $item->quantity }} {{ $item->unit }}</td>
+                            <td class="px-5 py-3">
+                                @if(in_array($childStatus, ['approved', 'waived'], true))
+                                    <x-badge type="success">{{ ucfirst($childStatus) }}</x-badge>
+                                @elseif($childStatus === 'missing')
+                                    <x-badge type="danger">Missing</x-badge>
+                                @else
+                                    <x-badge type="warning">{{ ucfirst($childStatus) }}</x-badge>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 text-xs">
+                                @if($item->is_ppap_required)
+                                    <x-badge type="info">Required</x-badge>
+                                @else
+                                    <x-badge type="neutral">Optional</x-badge>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 text-xs whitespace-nowrap">
+                                @if(auth()->user()?->isAdmin() || auth()->user()?->hasAnyRole(['engineering', 'quality_engineer']))
+                                    <div class="flex items-center gap-2">
+                                        <form action="{{ route('parts.bom.update', [$part, $latestRevision, $item]) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="is_ppap_required" value="{{ $item->is_ppap_required ? 0 : 1 }}">
+                                            <button type="submit" class="text-blue-600 dark:text-blue-400 hover:underline">
+                                                {{ $item->is_ppap_required ? 'Mark Optional' : 'Mark Required' }}
+                                            </button>
+                                        </form>
+                                        <form action="{{ route('parts.bom.destroy', [$part, $latestRevision, $item]) }}" method="POST">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline">Remove</button>
+                                        </form>
+                                    </div>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="px-5 py-6 text-center text-sm text-slate-500">No BOM child parts linked to this revision yet.</td></tr>
+                    @endforelse
+                </x-data-table>
+
+                @if(auth()->user()?->isAdmin() || auth()->user()?->hasAnyRole(['engineering', 'quality_engineer']))
+                    <form action="{{ route('parts.bom.store', [$part, $latestRevision]) }}" method="POST" class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                        @csrf
+                        <div class="md:col-span-2">
+                            <x-select id="bom_child_part_id" name="child_part_id" label="Add Child Part" required>
+                                <option value="">Select Part</option>
+                                @foreach($availableChildParts as $candidate)
+                                    <option value="{{ $candidate->id }}">{{ $candidate->part_number }} - {{ $candidate->name }}</option>
+                                @endforeach
+                            </x-select>
+                        </div>
+                        <x-input id="bom_quantity" name="quantity" type="number" step="0.01" min="0.01" label="Qty" value="1" />
+                        <x-input id="bom_unit" name="unit" label="Unit" value="ea" />
+                        <x-select id="bom_sourcing_type" name="sourcing_type" label="Sourcing">
+                            <option value="purchased">Purchased (Tier-3)</option>
+                            <option value="in_house">In-House</option>
+                            <option value="assembly">Assembly</option>
+                        </x-select>
+                        <div>
+                            <x-button variant="primary" type="submit" size="sm" class="w-full">Add to BOM</x-button>
+                        </div>
+                    </form>
+                @endif
+            @else
+                <p class="text-sm text-slate-500">Create a Part Revision before linking BOM child parts.</p>
+            @endif
+        </x-card>
+
+        <x-card header="Where Used (Parent Assemblies)">
+            <x-data-table :headers="['Parent Part #', 'Parent Name', 'Parent Revision', 'Qty', 'Sourcing']">
+                @forelse($part->usedInBomItems as $usage)
+                    @php
+                        $parentRev = $usage->parentRevision;
+                        $parentPart = $parentRev?->part;
+                    @endphp
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td class="px-5 py-3 font-mono font-semibold">
+                            @if($parentPart)
+                                <a href="{{ route('parts.show', $parentPart) }}" class="text-blue-600 dark:text-blue-400 hover:underline">{{ $parentPart->part_number }}</a>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td class="px-5 py-3 text-sm">{{ $parentPart?->name ?? '—' }}</td>
+                        <td class="px-5 py-3 font-mono text-xs">{{ $parentRev?->revision ?? '—' }}</td>
+                        <td class="px-5 py-3 font-mono text-xs">{{ $usage->quantity }} {{ $usage->unit }}</td>
+                        <td class="px-5 py-3 text-xs capitalize">{{ str_replace('_', ' ', $usage->sourcing_type) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="px-5 py-6 text-center text-sm text-slate-500">This part is not currently used in any parent assembly BOM.</td></tr>
+                @endforelse
+            </x-data-table>
+        </x-card>
     </div>
 </div>
 @endsection

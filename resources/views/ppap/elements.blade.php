@@ -12,19 +12,38 @@
 <x-card>
     <div class="space-y-6">
         @forelse($ppap->elements as $element)
+            @php
+                $elStatus = $element->approval_status instanceof \BackedEnum
+                    ? $element->approval_status->value
+                    : (string) ($element->approval_status ?? 'pending');
+                $reqType = $element->requirement_type ?? 'submit';
+            @endphp
             <div class="p-4 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800/50 space-y-4">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ $element->element_name }}</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Element #{{ $element->element_number ?? $loop->iteration }}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Element #{{ $element->element_number ?? $loop->iteration }}
+                            <span class="font-mono text-[11px] ml-1">({{ $element->element_type }})</span>
+                        </p>
                     </div>
-                    <div>
-                        @if($element->status === 'approved')
+                    <div class="flex items-center gap-2">
+                        @if($reqType === 'submit')
+                            <x-badge type="info">Submit (S)</x-badge>
+                        @elseif($reqType === 'retain')
+                            <x-badge type="neutral">Retain (R)</x-badge>
+                        @else
+                            <x-badge type="warning">Waived (N/A)</x-badge>
+                        @endif
+
+                        @if($elStatus === 'approved')
                             <x-badge type="success">Approved</x-badge>
-                        @elseif($element->status === 'rejected')
+                        @elseif($elStatus === 'rejected')
                             <x-badge type="danger">Rejected</x-badge>
-                        @elseif($element->status === 'submitted')
+                        @elseif(in_array($elStatus, ['submitted', 'under_review'], true))
                             <x-badge type="warning">Submitted</x-badge>
+                        @elseif($elStatus === 'waived')
+                            <x-badge type="info">Waived</x-badge>
                         @else
                             <x-badge type="info">Pending</x-badge>
                         @endif
@@ -37,10 +56,11 @@
 
                     <div>
                         <x-select id="status_{{ $element->id }}" name="status" label="Status" required>
-                            <option value="pending" {{ $element->status == 'pending' ? 'selected' : '' }}>Pending</option>
-                            <option value="submitted" {{ $element->status == 'submitted' ? 'selected' : '' }}>Submitted</option>
-                            <option value="approved" {{ $element->status == 'approved' ? 'selected' : '' }}>Approved</option>
-                            <option value="rejected" {{ $element->status == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                            <option value="pending" {{ $elStatus === 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="submitted" {{ $elStatus === 'submitted' ? 'selected' : '' }}>Submitted</option>
+                            <option value="approved" {{ $elStatus === 'approved' ? 'selected' : '' }}>Approved</option>
+                            <option value="rejected" {{ $elStatus === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                            <option value="waived" {{ $elStatus === 'waived' ? 'selected' : '' }}>Waived</option>
                         </x-select>
                     </div>
 

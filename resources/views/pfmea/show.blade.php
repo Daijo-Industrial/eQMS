@@ -25,6 +25,9 @@
 {{-- Approval Rejection Warning Banner --}}
 <x-rejection-banner :approvable="$pfmea" />
 
+{{-- Golden Thread Change Review Warning Banner --}}
+<x-review-warning-banner :entity="$pfmea" entityType="Pfmea" label="PFMEA" />
+
 <div class="space-y-6">
     <x-card header="PFMEA Information">
         <dl class="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -100,5 +103,7 @@
             @endforelse
         </x-data-table>
     </x-card>
+
+    <x-linked-characteristics-card entityType="Pfmea" :entityId="$pfmea->id" />
 </div>
 @endsection

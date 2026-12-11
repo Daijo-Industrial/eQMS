@@ -63,6 +63,75 @@
         @endif
     </x-card>
 
+    <!-- Customer CSR Profile & PPAP Submission Matrix -->
+    <x-card header="CSR Profile &amp; PPAP Submission Matrix">
+        <form action="{{ route('customers.ppap-config', $customer) }}" method="POST" class="space-y-6">
+            @csrf
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <x-select id="default_submission_level" name="default_submission_level" label="Default Submission Level">
+                    @for($lvl = 1; $lvl <= 5; $lvl++)
+                        <option value="{{ $lvl }}" {{ (int) ($csrProfile['default_submission_level'] ?? 3) === $lvl ? 'selected' : '' }}>
+                            Level {{ $lvl }}
+                        </option>
+                    @endfor
+                </x-select>
+                <x-input id="ppk_threshold" name="ppk_threshold" type="number" step="0.01" min="0" label="Ppk Threshold" value="{{ old('ppk_threshold', $csrProfile['ppk_threshold'] ?? 1.67) }}" />
+                <x-input id="cpk_threshold" name="cpk_threshold" type="number" step="0.01" min="0" label="Cpk Threshold" value="{{ old('cpk_threshold', $csrProfile['cpk_threshold'] ?? 1.33) }}" />
+                <x-input id="psw_format" name="psw_format" label="PSW Format" value="{{ old('psw_format', $csrProfile['psw_format'] ?? '') }}" placeholder="e.g. AIAG 4th Ed" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-6">
+                <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                    <input type="hidden" name="imds_required" value="0">
+                    <input type="checkbox" name="imds_required" value="1" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" {{ !empty($csrProfile['imds_required']) ? 'checked' : '' }}>
+                    <span>IMDS / Material Reporting Required</span>
+                </label>
+                <div class="flex-1 min-w-[240px]">
+                    <x-input id="csr_notes" name="csr_notes" label="CSR Notes" value="{{ old('csr_notes', $csrProfile['notes'] ?? '') }}" placeholder="Special customer packaging, audit, or labeling notes" />
+                </div>
+            </div>
+
+            @php $activeLevelKey = 'level_' . ($csrProfile['default_submission_level'] ?? 3); @endphp
+            <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg">
+                <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/70">
+                        <tr>
+                            <th class="px-4 py-2 text-left font-medium text-slate-500 dark:text-slate-400">#</th>
+                            <th class="px-4 py-2 text-left font-medium text-slate-500 dark:text-slate-400">PPAP Element</th>
+                            <th class="px-4 py-2 text-left font-medium text-slate-500 dark:text-slate-400">Requirement ({{ strtoupper(str_replace('_', ' ', $activeLevelKey)) }})</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                        @foreach($elementDefinitions as $elKey => $elName)
+                            @php
+                                $elNum = $loop->iteration;
+                                if (preg_match('/element_(\d+)/', (string) $elKey, $m)) {
+                                    $elNum = (int) $m[1];
+                                }
+                                $currentReq = $customer->getElementRequirementType($elNum, $activeLevelKey);
+                            @endphp
+                            <tr>
+                                <td class="px-4 py-2 font-mono text-slate-500">{{ $elNum }}</td>
+                                <td class="px-4 py-2 text-slate-800 dark:text-slate-200">{{ $elName }}</td>
+                                <td class="px-4 py-2">
+                                    <select name="ppap_config[{{ $activeLevelKey }}][{{ $elNum }}]" class="rounded border-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 text-xs py-1 px-2">
+                                        <option value="submit" {{ $currentReq === 'submit' ? 'selected' : '' }}>Submit (S)</option>
+                                        <option value="retain" {{ $currentReq === 'retain' ? 'selected' : '' }}>Retain (R)</option>
+                                        <option value="waived" {{ $currentReq === 'waived' ? 'selected' : '' }}>Waived (N/A)</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-end">
+                <x-button variant="primary" type="submit" size="sm">Save CSR Profile &amp; Matrix</x-button>
+            </div>
+        </form>
+    </x-card>
+
     <!-- Customer Associated Parts & Customer Part Numbers -->
     <x-card header="Customer Produced Parts & Cross-References">
         <x-data-table :headers="['Internal Part #', 'Customer Part #', 'Part Name', 'Drawing', 'Quality Vaults', 'Part Status']">
