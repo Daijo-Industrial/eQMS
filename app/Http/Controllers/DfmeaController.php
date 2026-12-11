@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ManagesCoreToolLifecycle;
 use App\Models\Dfmea;
 use App\Models\Part;
 use App\Http\Requests\StoreDfmeaRequest;
@@ -11,6 +12,8 @@ use Illuminate\Http\Request;
 
 class DfmeaController extends Controller
 {
+    use ManagesCoreToolLifecycle;
+
     protected AuditService $auditService;
     protected WorkflowEngine $workflowEngine;
     protected \App\Services\ApprovalService $approvalService;
@@ -128,6 +131,10 @@ class DfmeaController extends Controller
 
     public function update(Request $request, Dfmea $dfmea)
     {
+        if ($this->isCoreToolLocked($dfmea)) {
+            return back()->with('error', 'Active or approved DFMEAs cannot be edited directly. Submit an ECR or reopen a rejected record.');
+        }
+
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'number' => 'nullable|string|max:100',
@@ -135,12 +142,20 @@ class DfmeaController extends Controller
         ]);
 
         $dfmea->update($data);
+        $this->auditService->log('updated', 'Dfmea', $dfmea->id, null, 'DFMEA updated');
+
         return redirect()->route('dfmea.show', $dfmea)->with('success', 'DFMEA updated successfully.');
     }
 
     public function destroy(Dfmea $dfmea)
     {
+        if ($this->isCoreToolLocked($dfmea)) {
+            return back()->with('error', 'Active or approved DFMEAs cannot be deleted directly.');
+        }
+
+        $this->auditService->log('deleted', 'Dfmea', $dfmea->id, null, 'DFMEA deleted');
         $dfmea->delete();
+
         return redirect()->route('dfmea.index')->with('success', 'DFMEA deleted.');
     }
 

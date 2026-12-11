@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ManagesCoreToolLifecycle;
+use App\Models\ControlPlan;
 use App\Models\Pfmea;
 use App\Models\Part;
 use App\Http\Requests\StorePfmeaRequest;
 use App\Services\AuditService;
 use App\Services\WorkflowEngine;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PfmeaController extends Controller
 {
+    use ManagesCoreToolLifecycle;
+
     protected AuditService $auditService;
     protected WorkflowEngine $workflowEngine;
 
@@ -35,11 +40,16 @@ class PfmeaController extends Controller
     public function store(StorePfmeaRequest $request)
     {
         $data = $request->validated();
-        $data['number'] = 'PFMEA-TEMP';
+        $data['owner_id'] = $data['owner_id'] ?? auth()->id();
 
-        $pfmea = Pfmea::create($data);
-        $pfmea->update(['number' => 'PFMEA-' . str_pad($pfmea->id, 4, '0', STR_PAD_LEFT)]);
-        
+        $pfmea = DB::transaction(function () use ($data) {
+            $data['number'] = 'PFMEA-TEMP';
+            $record = Pfmea::create($data);
+            $record->update(['number' => 'PFMEA-' . str_pad($record->id, 4, '0', STR_PAD_LEFT)]);
+
+            return $record;
+        });
+
         $this->auditService->log('created', 'Pfmea', $pfmea->id, $request->revision, 'PFMEA created');
 
         return redirect()->route('pfmea.show', $pfmea)->with('success', 'PFMEA created.');
@@ -69,14 +79,42 @@ class PfmeaController extends Controller
 
     public function update(Request $request, Pfmea $pfmea)
     {
-        $pfmea->update($request->validate(['title' => 'required|string']));
+        if ($this->isCoreToolLocked($pfmea)) {
+            return back()->with('error', 'Active or approved PFMEAs cannot be edited directly. Submit an ECR or reopen a rejected record.');
+        }
+
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'dfmea_id' => 'nullable|exists:dfmeas,id',
+        ]);
+        $pfmea->update($data);
+
+        $this->auditService->log('updated', 'Pfmea', $pfmea->id, null, 'PFMEA updated');
+
         return redirect()->route('pfmea.show', $pfmea)->with('success', 'PFMEA updated.');
     }
 
     public function destroy(Pfmea $pfmea)
     {
+        if ($this->isCoreToolLocked($pfmea)) {
+            return back()->with('error', 'Active or approved PFMEAs cannot be deleted directly.');
+        }
+
+        $this->auditService->log('deleted', 'Pfmea', $pfmea->id, null, 'PFMEA deleted');
         $pfmea->delete();
+
         return redirect()->route('pfmea.index')->with('success', 'PFMEA deleted.');
+    }
+
+    public function requestApproval(Pfmea $pfmea)
+    {
+        return $this->submitCoreToolForApproval($pfmea, 'Pfmea', "PFMEA: {$pfmea->title}");
+    }
+
+    public function reopen(Pfmea $pfmea)
+    {
+        return $this->reopenCoreTool($pfmea, 'Pfmea', "PFMEA: {$pfmea->title}");
     }
 
     public function addRevision(Pfmea $pfmea)
@@ -103,6 +141,9 @@ class PfmeaController extends Controller
         $d = (int)$request->input('detection', 1);
         $rpn = $s * $o * $d;
 
+        $previousRevision = $pfmea->revisions()->latest('id')->first();
+        $previousRpn = $previousRevision?->rpn;
+
         $pfmea->revisions()->create([
             'revision' => $data['revision'],
             'severity' => $s,
@@ -119,6 +160,30 @@ class PfmeaController extends Controller
             'status' => 'draft',
             'approval_state' => 'pending'
         ]);
+
+        // Auto-flag downstream Control Plans & PPAPs when RPN changes or initial RPN >= 100
+        $shouldFlag = ($previousRpn !== null && (int) $previousRpn !== $rpn)
+            || ($previousRpn === null && $rpn >= 100);
+
+        if ($shouldFlag) {
+            $reason = $previousRpn !== null
+                ? "PFMEA Rev {$data['revision']} RPN changed from {$previousRpn} to {$rpn}"
+                : "PFMEA Rev {$data['revision']} high initial RPN ({$rpn})";
+
+            ControlPlan::where('pfmea_id', $pfmea->id)->update([
+                'needs_review' => true,
+                'review_reason' => $reason,
+            ]);
+
+            if ($pfmea->part) {
+                $pfmea->part->ppapPackages()->update([
+                    'needs_review' => true,
+                    'review_reason' => $reason,
+                ]);
+            }
+
+            $this->auditService->log('review_flagged', 'Pfmea', $pfmea->id, $data['revision'], $reason);
+        }
 
         $pfmea->update(['status' => 'review_required']);
         

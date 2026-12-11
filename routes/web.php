@@ -84,13 +84,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware('role:admin,quality_engineer,engineering,production')->group(function () {
         Route::resource('pfmea', PfmeaController::class);
+        Route::post('pfmea/{pfmea}/request-approval', [PfmeaController::class, 'requestApproval'])->name('pfmea.request-approval');
+        Route::post('pfmea/{pfmea}/reopen', [PfmeaController::class, 'reopen'])->name('pfmea.reopen');
         Route::get('pfmea/{pfmea}/revisions/create', [PfmeaController::class, 'addRevision'])->name('pfmea.revisions.create');
         Route::post('pfmea/{pfmea}/revisions', [PfmeaController::class, 'storeRevision'])->name('pfmea.revisions.store');
         
         Route::resource('process-flows', ProcessFlowController::class);
+        Route::post('process-flows/{processFlow}/request-approval', [ProcessFlowController::class, 'requestApproval'])->name('process-flows.request-approval');
+        Route::post('process-flows/{processFlow}/reopen', [ProcessFlowController::class, 'reopen'])->name('process-flows.reopen');
         Route::post('process-flows/{processFlow}/steps', [ProcessFlowController::class, 'addStep'])->name('process-flows.steps.store');
         
         Route::resource('control-plans', ControlPlanController::class);
+        Route::post('control-plans/{controlPlan}/request-approval', [ControlPlanController::class, 'requestApproval'])->name('control-plans.request-approval');
+        Route::post('control-plans/{controlPlan}/reopen', [ControlPlanController::class, 'reopen'])->name('control-plans.reopen');
         Route::post('control-plans/{controlPlan}/items', [ControlPlanController::class, 'addItem'])->name('control-plans.items.store');
         
         Route::resource('work-instructions', WorkInstructionController::class);

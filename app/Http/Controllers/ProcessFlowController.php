@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ManagesCoreToolLifecycle;
 use App\Models\ProcessFlow;
 use App\Models\Part;
 use Illuminate\Http\Request;
@@ -9,6 +10,8 @@ use App\Services\AuditService;
 
 class ProcessFlowController extends Controller
 {
+    use ManagesCoreToolLifecycle;
+
     protected AuditService $auditService;
 
     public function __construct(AuditService $auditService)
@@ -33,8 +36,10 @@ class ProcessFlowController extends Controller
         $data = $request->validate([
             'part_id' => 'required|exists:parts,id',
             'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
             'revision' => 'required|string|max:10',
         ]);
+        $data['owner_id'] = auth()->id();
 
         $processFlow = ProcessFlow::create($data);
         
@@ -65,14 +70,42 @@ class ProcessFlowController extends Controller
 
     public function update(Request $request, ProcessFlow $processFlow)
     {
-        $processFlow->update($request->validate(['title' => 'required|string']));
+        if ($this->isCoreToolLocked($processFlow)) {
+            return back()->with('error', 'Active or approved Process Flows cannot be edited directly. Submit an ECR or reopen a rejected record.');
+        }
+
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'revision' => 'nullable|string|max:10',
+        ]);
+        $processFlow->update($data);
+
+        $this->auditService->log('updated', 'ProcessFlow', $processFlow->id, $processFlow->revision, 'Process Flow updated');
+
         return redirect()->route('process-flows.show', $processFlow)->with('success', 'Process Flow updated.');
     }
 
     public function destroy(ProcessFlow $processFlow)
     {
+        if ($this->isCoreToolLocked($processFlow)) {
+            return back()->with('error', 'Active or approved Process Flows cannot be deleted directly.');
+        }
+
+        $this->auditService->log('deleted', 'ProcessFlow', $processFlow->id, $processFlow->revision, 'Process Flow deleted');
         $processFlow->delete();
+
         return redirect()->route('process-flows.index')->with('success', 'Process Flow deleted.');
+    }
+
+    public function requestApproval(ProcessFlow $processFlow)
+    {
+        return $this->submitCoreToolForApproval($processFlow, 'ProcessFlow', "Process Flow: {$processFlow->title}");
+    }
+
+    public function reopen(ProcessFlow $processFlow)
+    {
+        return $this->reopenCoreTool($processFlow, 'ProcessFlow', "Process Flow: {$processFlow->title}");
     }
 
     public function addStep(Request $request, ProcessFlow $processFlow)

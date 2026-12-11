@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ManagesCoreToolLifecycle;
 use App\Models\ControlPlan;
 use App\Models\Part;
 use App\Http\Requests\StoreControlPlanRequest;
@@ -10,6 +11,8 @@ use App\Services\AuditService;
 
 class ControlPlanController extends Controller
 {
+    use ManagesCoreToolLifecycle;
+
     protected AuditService $auditService;
 
     public function __construct(AuditService $auditService)
@@ -31,7 +34,10 @@ class ControlPlanController extends Controller
 
     public function store(StoreControlPlanRequest $request)
     {
-        $controlPlan = ControlPlan::create($request->validated());
+        $data = $request->validated();
+        $data['owner_id'] = $data['owner_id'] ?? auth()->id();
+
+        $controlPlan = ControlPlan::create($data);
         
         $this->auditService->log('created', 'ControlPlan', $controlPlan->id, $controlPlan->revision, 'Control Plan created');
 
@@ -63,14 +69,45 @@ class ControlPlanController extends Controller
 
     public function update(Request $request, ControlPlan $controlPlan)
     {
-        $controlPlan->update($request->validate(['type' => 'required|in:prototype,pre_launch,production']));
+        if ($this->isCoreToolLocked($controlPlan)) {
+            return back()->with('error', 'Active or approved Control Plans cannot be edited directly. Submit an ECR or reopen a rejected record.');
+        }
+
+        $data = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
+            'revision' => 'nullable|string|max:10',
+            'type' => 'required|in:prototype,pre_launch,production',
+            'pfmea_id' => 'nullable|exists:pfmeas,id',
+            'process_flow_id' => 'nullable|exists:process_flows,id',
+        ]);
+        $controlPlan->update($data);
+
+        $this->auditService->log('updated', 'ControlPlan', $controlPlan->id, $controlPlan->revision, 'Control Plan updated');
+
         return redirect()->route('control-plans.show', $controlPlan)->with('success', 'Control Plan updated.');
     }
 
     public function destroy(ControlPlan $controlPlan)
     {
+        if ($this->isCoreToolLocked($controlPlan)) {
+            return back()->with('error', 'Active or approved Control Plans cannot be deleted directly.');
+        }
+
+        $this->auditService->log('deleted', 'ControlPlan', $controlPlan->id, $controlPlan->revision, 'Control Plan deleted');
         $controlPlan->delete();
+
         return redirect()->route('control-plans.index')->with('success', 'Control Plan deleted.');
+    }
+
+    public function requestApproval(ControlPlan $controlPlan)
+    {
+        return $this->submitCoreToolForApproval($controlPlan, 'ControlPlan', "Control Plan: {$controlPlan->title}");
+    }
+
+    public function reopen(ControlPlan $controlPlan)
+    {
+        return $this->reopenCoreTool($controlPlan, 'ControlPlan', "Control Plan: {$controlPlan->title}");
     }
 
     public function addItem(Request $request, ControlPlan $controlPlan)

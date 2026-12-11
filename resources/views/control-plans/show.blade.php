@@ -8,13 +8,27 @@
         <x-breadcrumbs :links="['Control Plans' => route('control-plans.index'), $controlPlan->title => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
+        @php $cpStatusVal = $controlPlan->status instanceof \BackedEnum ? $controlPlan->status->value : (string) $controlPlan->status; @endphp
         <div class="flex items-center space-x-2">
-            <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'add-item-modal')">
+            @if(in_array($cpStatusVal, ['draft', 'review_required'], true))
+                <form action="{{ route('control-plans.request-approval', $controlPlan) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button variant="primary" type="submit" size="sm">Submit for Approval</x-button>
+                </form>
+            @elseif($cpStatusVal === 'rejected')
+                <form action="{{ route('control-plans.reopen', $controlPlan) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button variant="secondary" type="submit" size="sm">Re-Open as Draft</x-button>
+                </form>
+            @endif
+            <x-button variant="secondary" size="sm" x-data x-on:click="$dispatch('open-modal', 'add-item-modal')">
                 + Add Control Item
             </x-button>
-            <a href="{{ route('control-plans.edit', $controlPlan) }}">
-                <x-button variant="primary">Edit Control Plan</x-button>
-            </a>
+            @if(!in_array($cpStatusVal, ['active', 'approved', 'released'], true) || auth()->user()?->isAdmin())
+                <a href="{{ route('control-plans.edit', $controlPlan) }}">
+                    <x-button variant="secondary" size="sm">Edit Control Plan</x-button>
+                </a>
+            @endif
         </div>
     </x-slot:actions>
 </x-page-header>

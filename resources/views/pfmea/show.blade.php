@@ -8,12 +8,26 @@
         <x-breadcrumbs :links="['PFMEA' => route('pfmea.index'), $pfmea->title => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
-        <div class="flex space-x-2">
-            <a href="{{ route('pfmea.edit', $pfmea) }}">
-                <x-button variant="secondary">Edit Details</x-button>
-            </a>
+        @php $pfmeaStatusVal = $pfmea->status instanceof \BackedEnum ? $pfmea->status->value : (string) $pfmea->status; @endphp
+        <div class="flex items-center space-x-2">
+            @if(in_array($pfmeaStatusVal, ['draft', 'review_required'], true))
+                <form action="{{ route('pfmea.request-approval', $pfmea) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button variant="primary" type="submit" size="sm">Submit for Approval</x-button>
+                </form>
+            @elseif($pfmeaStatusVal === 'rejected')
+                <form action="{{ route('pfmea.reopen', $pfmea) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button variant="secondary" type="submit" size="sm">Re-Open as Draft</x-button>
+                </form>
+            @endif
+            @if(!in_array($pfmeaStatusVal, ['active', 'approved', 'released'], true) || auth()->user()?->isAdmin())
+                <a href="{{ route('pfmea.edit', $pfmea) }}">
+                    <x-button variant="secondary" size="sm">Edit Details</x-button>
+                </a>
+            @endif
             <a href="{{ route('pfmea.revisions.create', $pfmea) }}">
-                <x-button variant="primary">Add Revision</x-button>
+                <x-button variant="secondary" size="sm">Add Revision</x-button>
             </a>
         </div>
     </x-slot:actions>

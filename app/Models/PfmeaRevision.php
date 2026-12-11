@@ -23,10 +23,19 @@ class PfmeaRevision extends Model
      */
     protected $fillable = [
         'pfmea_id',
+        'revision',
         'revision_number',
         'content',
+        'process_step',
+        'severity',
+        'occurrence',
+        'detection',
+        'rpn',
+        'recommended_actions',
         'reviewed_by',
-        'status'
+        'status',
+        'approval_state',
+        'effective_date',
     ];
 
     /**

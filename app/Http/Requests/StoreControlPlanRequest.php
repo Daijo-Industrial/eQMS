@@ -15,8 +15,12 @@ class StoreControlPlanRequest extends FormRequest
     {
         return [
             'part_id' => 'required|exists:parts,id',
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
             'type' => 'required|in:prototype,pre_launch,production',
             'revision' => 'required|string|max:10',
+            'pfmea_id' => 'nullable|exists:pfmeas,id',
+            'process_flow_id' => 'nullable|exists:process_flows,id',
         ];
     }
 }

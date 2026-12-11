@@ -8,13 +8,27 @@
         <x-breadcrumbs :links="['Process Flows' => route('process-flows.index'), $processFlow->title => null]" />
     </x-slot:breadcrumbs>
     <x-slot:actions>
+        @php $pfStatusVal = $processFlow->status instanceof \BackedEnum ? $processFlow->status->value : (string) $processFlow->status; @endphp
         <div class="flex items-center space-x-2">
-            <x-button variant="secondary" x-data x-on:click="$dispatch('open-modal', 'add-step-modal')">
+            @if(in_array($pfStatusVal, ['draft', 'review_required'], true))
+                <form action="{{ route('process-flows.request-approval', $processFlow) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button variant="primary" type="submit" size="sm">Submit for Approval</x-button>
+                </form>
+            @elseif($pfStatusVal === 'rejected')
+                <form action="{{ route('process-flows.reopen', $processFlow) }}" method="POST" class="inline">
+                    @csrf
+                    <x-button variant="secondary" type="submit" size="sm">Re-Open as Draft</x-button>
+                </form>
+            @endif
+            <x-button variant="secondary" size="sm" x-data x-on:click="$dispatch('open-modal', 'add-step-modal')">
                 + Add Operation Step
             </x-button>
-            <a href="{{ route('process-flows.edit', $processFlow) }}">
-                <x-button variant="primary">Edit Process Flow</x-button>
-            </a>
+            @if(!in_array($pfStatusVal, ['active', 'approved', 'released'], true) || auth()->user()?->isAdmin())
+                <a href="{{ route('process-flows.edit', $processFlow) }}">
+                    <x-button variant="secondary" size="sm">Edit Process Flow</x-button>
+                </a>
+            @endif
         </div>
     </x-slot:actions>
 </x-page-header>
