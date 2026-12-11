@@ -97,6 +97,7 @@ class BladeSchemaWiringTest extends TestCase
         $parent = Part::create(['part_number' => 'PAR-UI-1', 'name' => 'Parent UI', 'revision' => 'A', 'status' => 'active']);
         $parentRev = PartRevision::create(['part_id' => $parent->id, 'revision' => 'A', 'state' => RevisionState::DRAFT->value]);
         $child = Part::create(['part_number' => 'CHD-UI-2', 'name' => 'Child UI', 'revision' => 'A', 'status' => 'active']);
+        $childPpap = PpapPackage::create(['part_id' => $child->id, 'level' => 3, 'submission_level' => 'level_3', 'status' => 'draft']);
 
         PartBomItem::create([
             'parent_part_revision_id' => $parentRev->id,
@@ -106,13 +107,19 @@ class BladeSchemaWiringTest extends TestCase
             'is_ppap_required' => true,
         ]);
 
-        // Parent sees child in BOM tab
+        // Parent sees child in BOM tab, URL-synced ?tab=bom, modal trigger, Open PPAP link, and structured blocker
         $this->actingAs($qe)
-            ->get(route('parts.show', $parent))
+            ->get(route('parts.show', [$parent, 'tab' => 'bom']))
             ->assertOk()
+            ->assertSee("mainTab: 'bom'", false)
             ->assertSee('BOM Hierarchy', false)
             ->assertSee('CHD-UI-2', false)
-            ->assertSee('1 Blocking', false);
+            ->assertSee('1 Blocking', false)
+            ->assertSee('add-bom-modal', false)
+            ->assertSee(route('ppap.show', $childPpap), false)
+            ->assertSee('Open PPAP', false)
+            ->assertSee('View BOM', false)
+            ->assertSee('Release Blockers', false);
 
         // Child sees parent in Where Used table
         $this->actingAs($qe)

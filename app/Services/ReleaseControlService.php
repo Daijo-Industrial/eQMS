@@ -145,6 +145,65 @@ class ReleaseControlService
     }
 
     /**
+     * Return release blockers enriched with category and direct action links for the UI.
+     *
+     * @return array<int, array{message: string, category: string, action_url: string, action_label: string}>
+     */
+    public function getStructuredBlockers(PartRevision $revision): array
+    {
+        $result = $this->canReleaseRevision($revision);
+        $part = $revision->part;
+        $ppap = $part ? ($revision->ppapPackages()->first() ?? $part->ppapPackages()->first()) : null;
+
+        return array_map(function (string $message) use ($part, $ppap): array {
+            $lower = strtolower($message);
+
+            if (str_contains($lower, 'engineering change request') || str_contains($lower, 'ecr')) {
+                return [
+                    'message' => $message,
+                    'category' => 'ecr',
+                    'action_url' => route('change-requests.index'),
+                    'action_label' => 'View ECRs',
+                ];
+            }
+
+            if (str_contains($lower, 'bom child part')) {
+                return [
+                    'message' => $message,
+                    'category' => 'bom',
+                    'action_url' => $part ? route('parts.show', [$part, 'tab' => 'bom']) : '#',
+                    'action_label' => 'View BOM',
+                ];
+            }
+
+            if (str_contains($lower, 'ppap')) {
+                return [
+                    'message' => $message,
+                    'category' => 'ppap',
+                    'action_url' => $ppap ? route('ppap.show', $ppap) : ($part ? route('ppap.create', ['part_id' => $part->id]) : '#'),
+                    'action_label' => $ppap ? 'Open PPAP' : 'Create PPAP',
+                ];
+            }
+
+            if (str_contains($lower, 'part revision') && str_contains($lower, 'approved')) {
+                return [
+                    'message' => $message,
+                    'category' => 'revision',
+                    'action_url' => $part ? route('parts.show', [$part, 'tab' => 'revisions']) : '#',
+                    'action_label' => 'View Revisions',
+                ];
+            }
+
+            return [
+                'message' => $message,
+                'category' => 'apqp',
+                'action_url' => $part ? route('parts.show', [$part, 'tab' => 'documents']) : '#',
+                'action_label' => 'View Artifacts',
+            ];
+        }, $result['blockers']);
+    }
+
+    /**
      * Atomically release a PartRevision to production using row-level locking.
      */
     public function releaseRevision(PartRevision $revision, User $actor): PartRevision

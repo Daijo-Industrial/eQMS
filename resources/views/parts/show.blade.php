@@ -9,10 +9,34 @@
     $statusBadge = $part->status instanceof \App\Enums\PartStatus ? $part->status->badgeType() : 'default';
     $effectiveRev = $part->effectiveRevision();
     $isProductionOnly = auth()->user()?->hasRole('production') && !auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']);
+    $canManageBom = !$isProductionOnly && (auth()->user()?->isAdmin() || auth()->user()?->hasAnyRole(['engineering', 'quality_engineer']));
+    $canRelease = $latestRevision && !$isProductionOnly && auth()->user()?->hasAnyRole(['admin', 'quality_engineer']);
+    $readinessPercent = (int) ($part->audit_readiness['percent'] ?? 0);
+    $blockerCount = count($structuredBlockers ?? []);
+    $allowedTabs = ['documents', 'revisions', 'traceability', 'ppap', 'bom'];
+    $initialTab = in_array(request('tab'), $allowedTabs, true) ? request('tab') : 'documents';
 @endphp
 
-<div class="space-y-6" x-data="{ mainTab: 'documents', docSubTab: 'all', showNewRevisionModal: false }">
-    <x-page-header :title="$part->part_number . ' — ' . $part->name" :description="'Customer: ' . ($part->customer?->name ?? 'Unassigned') . ' • Supplier: ' . ($part->supplier?->name ?? 'Internal') . ($part->model ? ' • Model: ' . $part->model : '')">
+<div
+    class="space-y-4"
+    x-data="{
+        mainTab: @js($initialTab),
+        docSubTab: 'all',
+        showBlockers: false,
+        showNewRevisionModal: false,
+        setTab(tab) {
+            this.mainTab = tab;
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', tab);
+            window.history.replaceState({}, '', url);
+        }
+    }"
+>
+    <!-- Compact Hero Header -->
+    <x-page-header
+        :title="$part->part_number . ' — ' . $part->name"
+        :description="'Customer: ' . ($part->customer?->name ?? 'Unassigned') . ($part->customer_part_number ? ' (' . $part->customer_part_number . ')' : '') . ' • Supplier: ' . ($part->supplier?->name ?? 'Internal') . ($part->model ? ' • Model: ' . $part->model : '')"
+    >
         <x-slot:breadcrumbs>
             <x-breadcrumbs :links="['Parts' => route('parts.index'), $part->part_number => null]" />
         </x-slot:breadcrumbs>
@@ -20,12 +44,12 @@
             <x-badge :type="$statusBadge">{{ $statusLabel }}</x-badge>
             <x-badge type="info">Rev {{ $part->revision }}</x-badge>
             @if(!$isProductionOnly && !in_array($statusVal, ['active', 'released', 'rejected']))
-                <a href="{{ route('parts.edit', $part) }}"><x-button variant="secondary">Edit Part</x-button></a>
+                <a href="{{ route('parts.edit', $part) }}"><x-button variant="secondary" size="sm">Edit Part</x-button></a>
             @endif
             @if(!$isProductionOnly && in_array($statusVal, ['draft', 'review_required']))
                 <form action="{{ route('parts.request-approval', $part) }}" method="POST" class="inline">
                     @csrf
-                    <x-button type="submit" variant="primary">Submit for Approval</x-button>
+                    <x-button type="submit" variant="primary" size="sm">Submit for Approval</x-button>
                 </form>
             @endif
         </x-slot:actions>
@@ -33,93 +57,111 @@
 
     <x-rejection-banner :approvable="$part" />
 
-    <!-- APQP Domino Chain -->
-    <x-apqp-pipeline :part="$part" currentStage="part" />
+    <!-- Single Compact Readiness, Release Gate & 6-Gate APQP Strip -->
+    <x-card :compact="true">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <!-- Readiness Meter -->
+            <div class="flex items-center gap-3 min-w-[200px]">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Readiness</div>
+                <div class="w-28 bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                    <div class="h-2 rounded-full transition-all {{ $readinessPercent >= 100 ? 'bg-emerald-500' : 'bg-primary-600' }}" style="width: {{ $readinessPercent }}%"></div>
+                </div>
+                <span class="text-sm font-bold font-mono text-slate-900 dark:text-slate-100">{{ $readinessPercent }}%</span>
+            </div>
 
-    <!-- APQP Release Readiness Meter -->
-    <x-apqp-progress-meter :part="$part" />
-
-    <!-- Release Gate Readiness & 6-Gate APQP Stepper -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <x-card header="Production Release Gate" class="lg:col-span-1">
+            <!-- Effective Revision Chip -->
             @if($effectiveRev)
-                <div class="mb-3 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300">
-                    <strong>Effective Released Revision:</strong> Rev {{ $effectiveRev->revision }}
-                    <span class="block text-[11px] opacity-80">Released {{ $effectiveRev->effective_at?->format('Y-m-d H:i') }}</span>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300">
+                    <span class="font-semibold">Released:</span>
+                    <span class="font-mono">Rev {{ $effectiveRev->revision }}</span>
                 </div>
             @endif
 
-            @if($releaseReadiness['can_release'])
-                <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-300 mb-4">
-                    All APQP, PPAP, and ECR gates are satisfied. Ready for atomic production release.
-                </div>
-                @if($latestRevision && !$isProductionOnly && auth()->user()?->hasAnyRole(['admin', 'quality_engineer']))
-                    <form action="{{ route('part-revisions.release', $latestRevision) }}" method="POST">
-                        @csrf
-                        <x-button type="submit" variant="success" class="w-full">
-                            Release Rev {{ $latestRevision->revision }} to Production
-                        </x-button>
-                    </form>
-                @endif
-            @else
-                <div class="p-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 mb-3">
-                    <strong>Release Blocked ({{ count($releaseReadiness['blockers']) }}):</strong>
-                    <ul class="mt-1.5 list-disc list-inside space-y-1">
-                        @foreach($releaseReadiness['blockers'] as $blocker)
-                            <li>{{ $blocker }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-        </x-card>
-
-        <x-card header="6-Gate APQP Lifecycle" class="lg:col-span-2">
+            <!-- Compact 6-Gate Mini Stepper -->
             @if($latestRevision && $latestRevision->apqpGates->isNotEmpty())
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="flex items-center gap-1.5" title="6-Gate APQP Lifecycle">
                     @foreach($latestRevision->apqpGates as $gate)
-                        <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
-                            <div class="flex items-center justify-between mb-1">
-                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gate {{ $gate->gate_number }}</span>
-                                <x-badge :type="$gate->status === 'approved' ? 'success' : 'pending'">{{ ucfirst($gate->status) }}</x-badge>
-                            </div>
-                            <p class="text-xs font-semibold text-slate-900 dark:text-slate-100">{{ $gate->gate_name }}</p>
-                        </div>
+                        @php $isGateDone = $gate->status === 'approved'; @endphp
+                        <span
+                            title="Gate {{ $gate->gate_number }}: {{ $gate->gate_name }} ({{ ucfirst($gate->status) }})"
+                            class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border {{ $isGateDone
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30'
+                                : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700' }}"
+                        >G{{ $gate->gate_number }}</span>
                     @endforeach
                 </div>
-            @else
-                <p class="text-sm text-slate-500">Create a Part Revision to track the 6 APQP gates.</p>
             @endif
-        </x-card>
-    </div>
 
-    <!-- Main Workspace Tabs -->
+            <!-- Release Action or Expandable Blockers Pill -->
+            <div class="flex items-center gap-2 ml-auto">
+                @if($releaseReadiness['can_release'])
+                    <x-badge type="success">Ready to Release</x-badge>
+                    @if($canRelease)
+                        <form action="{{ route('part-revisions.release', $latestRevision) }}" method="POST">
+                            @csrf
+                            <x-button type="submit" variant="success" size="sm">
+                                Release Rev {{ $latestRevision->revision }}
+                            </x-button>
+                        </form>
+                    @endif
+                @else
+                    <button
+                        type="button"
+                        @click="showBlockers = !showBlockers"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20 transition-colors"
+                    >
+                        <span>{{ $blockerCount }} Release {{ $blockerCount === 1 ? 'Blocker' : 'Blockers' }}</span>
+                        <span x-text="showBlockers ? '▲' : '▼'" class="text-[10px]"></span>
+                    </button>
+                @endif
+            </div>
+        </div>
+
+        <!-- Expandable Actionable Blocker Drawer -->
+        @if(!$releaseReadiness['can_release'] && $blockerCount > 0)
+            <div x-show="showBlockers" x-cloak class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                @foreach($structuredBlockers as $blocker)
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-50/70 dark:bg-amber-500/5 border border-amber-200/70 dark:border-amber-500/20 text-xs">
+                        <span class="text-slate-800 dark:text-slate-200">{{ $blocker['message'] }}</span>
+                        @if(!empty($blocker['action_url']) && $blocker['action_url'] !== '#')
+                            <a href="{{ $blocker['action_url'] }}" class="font-semibold text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap">
+                                {{ $blocker['action_label'] }} &rarr;
+                            </a>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </x-card>
+
+    <!-- Main Workspace Tabs (URL-synced via ?tab=) -->
     <div class="border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
-        <button @click="mainTab = 'documents'" type="button" :class="mainTab === 'documents' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Quality Artifacts</button>
-        <button @click="mainTab = 'revisions'" type="button" :class="mainTab === 'revisions' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Part Revisions ({{ $part->revisions->count() }})</button>
-        <button @click="mainTab = 'traceability'" type="button" :class="mainTab === 'traceability' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Traceability Matrix ({{ $traceabilityGraph->count() }})</button>
-        <button @click="mainTab = 'ppap'" type="button" :class="mainTab === 'ppap' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">PPAP Vaults ({{ $part->ppapPackages->count() }})</button>
-        <button @click="mainTab = 'bom'" type="button" :class="mainTab === 'bom' ? 'border-blue-600 text-blue-600 dark:text-blue-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">BOM &amp; Where-Used ({{ $latestRevision?->bomItems?->count() ?? 0 }})</button>
+        <button @click="setTab('documents')" type="button" :class="mainTab === 'documents' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Quality Artifacts</button>
+        <button @click="setTab('revisions')" type="button" :class="mainTab === 'revisions' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Part Revisions ({{ $part->revisions->count() }})</button>
+        <button @click="setTab('traceability')" type="button" :class="mainTab === 'traceability' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">Traceability Matrix ({{ $traceabilityGraph->count() }})</button>
+        <button @click="setTab('ppap')" type="button" :class="mainTab === 'ppap' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">PPAP Vaults ({{ $part->ppapPackages->count() }})</button>
+        <button @click="setTab('bom')" type="button" :class="mainTab === 'bom' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'" class="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors">BOM & Where-Used ({{ $latestRevision?->bomItems?->count() ?? 0 }})</button>
     </div>
 
     <!-- Tab 1: Quality Artifacts Matrix (preserves docSubTab Alpine state & labels) -->
     <div x-show="mainTab === 'documents'" class="space-y-4">
         <div class="flex flex-wrap items-center gap-2">
-            <button @click="docSubTab = 'all'" type="button" :class="docSubTab === 'all' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">All Docs</button>
-            <button @click="docSubTab = 'drawings'" type="button" :class="docSubTab === 'drawings' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Drawings ({{ $part->drawings->count() }})</button>
-            <button @click="docSubTab = 'dfmeas'" type="button" :class="docSubTab === 'dfmeas' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">DFMEAs ({{ $part->dfmeas->count() }})</button>
-            <button @click="docSubTab = 'pfmeas'" type="button" :class="docSubTab === 'pfmeas' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">PFMEAs ({{ $part->pfmeas->count() }})</button>
-            <button @click="docSubTab = 'control_plans'" type="button" :class="docSubTab === 'control_plans' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Control Plans ({{ $part->controlPlans->count() }})</button>
-            <button @click="docSubTab = 'instructions'" type="button" :class="docSubTab === 'instructions' ? 'bg-blue-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Instructions ({{ $part->workInstructions->count() }})</button>
+            <button @click="docSubTab = 'all'" type="button" :class="docSubTab === 'all' ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">All Docs</button>
+            <button @click="docSubTab = 'drawings'" type="button" :class="docSubTab === 'drawings' ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Drawings ({{ $part->drawings->count() }})</button>
+            <button @click="docSubTab = 'dfmeas'" type="button" :class="docSubTab === 'dfmeas' ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">DFMEAs ({{ $part->dfmeas->count() }})</button>
+            <button @click="docSubTab = 'pfmeas'" type="button" :class="docSubTab === 'pfmeas' ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">PFMEAs ({{ $part->pfmeas->count() }})</button>
+            <button @click="docSubTab = 'control_plans'" type="button" :class="docSubTab === 'control_plans' ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Control Plans ({{ $part->controlPlans->count() }})</button>
+            <button @click="docSubTab = 'instructions'" type="button" :class="docSubTab === 'instructions' ? 'bg-primary-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">Instructions ({{ $part->workInstructions->count() }})</button>
         </div>
 
         <x-data-table :headers="['Type', 'Document / Number', 'Title', 'Status', 'Action']">
             @foreach($part->drawings as $d)
                 <tr x-show="docSubTab === 'all' || docSubTab === 'drawings'" class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td class="px-5 py-3 text-xs font-semibold uppercase text-blue-600 dark:text-blue-400">Drawing</td>
+                    <td class="px-5 py-3 text-xs font-semibold uppercase text-primary-600 dark:text-primary-400">Drawing</td>
                     <td class="px-5 py-3 font-mono text-sm font-semibold">{{ $d->drawing_number }}</td>
                     <td class="px-5 py-3 text-sm">{{ $d->title }}</td>
                     <td class="px-5 py-3"><x-badge type="info">{{ $d->status?->value ?? $d->status }}</x-badge></td>
-                    <td class="px-5 py-3"><a href="{{ route('drawings.show', $d) }}" class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">Open</a></td>
+                    <td class="px-5 py-3"><a href="{{ route('drawings.show', $d) }}" class="text-primary-600 dark:text-primary-400 hover:underline text-sm font-medium">Open</a></td>
                 </tr>
             @endforeach
             @foreach($part->dfmeas as $df)
@@ -128,7 +170,7 @@
                     <td class="px-5 py-3 font-mono text-sm">DFMEA-{{ $df->id }}</td>
                     <td class="px-5 py-3 text-sm">{{ $df->title }}</td>
                     <td class="px-5 py-3"><x-badge type="info">{{ $df->status?->value ?? $df->status }}</x-badge></td>
-                    <td class="px-5 py-3"><a href="{{ route('dfmea.show', $df) }}" class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">Open</a></td>
+                    <td class="px-5 py-3"><a href="{{ route('dfmea.show', $df) }}" class="text-primary-600 dark:text-primary-400 hover:underline text-sm font-medium">Open</a></td>
                 </tr>
             @endforeach
             @foreach($part->pfmeas as $pf)
@@ -137,7 +179,7 @@
                     <td class="px-5 py-3 font-mono text-sm">PFMEA-{{ $pf->id }}</td>
                     <td class="px-5 py-3 text-sm">{{ $pf->title }}</td>
                     <td class="px-5 py-3"><x-badge type="info">{{ $pf->status?->value ?? $pf->status }}</x-badge></td>
-                    <td class="px-5 py-3"><a href="{{ route('pfmea.show', $pf) }}" class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">Open</a></td>
+                    <td class="px-5 py-3"><a href="{{ route('pfmea.show', $pf) }}" class="text-primary-600 dark:text-primary-400 hover:underline text-sm font-medium">Open</a></td>
                 </tr>
             @endforeach
             @foreach($part->controlPlans as $cp)
@@ -146,7 +188,7 @@
                     <td class="px-5 py-3 font-mono text-sm">CP-{{ $cp->id }}</td>
                     <td class="px-5 py-3 text-sm">{{ $cp->title }}</td>
                     <td class="px-5 py-3"><x-badge type="info">{{ $cp->status?->value ?? $cp->status }}</x-badge></td>
-                    <td class="px-5 py-3"><a href="{{ route('control-plans.show', $cp) }}" class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">Open</a></td>
+                    <td class="px-5 py-3"><a href="{{ route('control-plans.show', $cp) }}" class="text-primary-600 dark:text-primary-400 hover:underline text-sm font-medium">Open</a></td>
                 </tr>
             @endforeach
             @foreach($part->workInstructions as $wi)
@@ -161,13 +203,13 @@
                             <x-badge type="info">{{ $wi->status?->value ?? $wi->status }}</x-badge>
                         @endif
                     </td>
-                    <td class="px-5 py-3"><a href="{{ route('work-instructions.show', $wi) }}" class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">Open</a></td>
+                    <td class="px-5 py-3"><a href="{{ route('work-instructions.show', $wi) }}" class="text-primary-600 dark:text-primary-400 hover:underline text-sm font-medium">Open</a></td>
                 </tr>
             @endforeach
         </x-data-table>
 
         @if($part->characteristics->isNotEmpty())
-            <x-card header="Key & Critical Characteristics (CTQ / KPC)">
+            <x-card header="Key & Critical Characteristics (CTQ / KPC)" :compact="true">
                 <x-data-table :headers="['Characteristic', 'Type', 'Specification', 'Tolerance', 'Measurement Method']">
                     @foreach($part->characteristics as $char)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
@@ -187,7 +229,7 @@
     <div x-show="mainTab === 'revisions'" x-cloak class="space-y-4">
         @if(!$isProductionOnly && auth()->user()?->hasAnyRole(['admin', 'engineering', 'quality_engineer']))
             <div class="flex justify-end">
-                <x-button @click="showNewRevisionModal = true" variant="primary">Create New Revision</x-button>
+                <x-button @click="showNewRevisionModal = true" variant="primary" size="sm">Create New Revision</x-button>
             </div>
         @endif
 
@@ -205,13 +247,13 @@
                         @if(!$isProductionOnly && in_array($rState?->value, ['draft', 'review_required']))
                             <form action="{{ route('part-revisions.submit', $rev) }}" method="POST" class="inline">
                                 @csrf
-                                <x-button type="submit" variant="secondary" class="text-xs px-2.5 py-1">Submit</x-button>
+                                <x-button type="submit" variant="secondary" size="sm">Submit</x-button>
                             </form>
                         @endif
                         @if(!$isProductionOnly && $rState?->value === 'approved' && auth()->user()?->hasAnyRole(['admin', 'quality_engineer']))
                             <form action="{{ route('part-revisions.release', $rev) }}" method="POST" class="inline">
                                 @csrf
-                                <x-button type="submit" variant="success" class="text-xs px-2.5 py-1">Release</x-button>
+                                <x-button type="submit" variant="success" size="sm">Release</x-button>
                             </form>
                         @endif
                     </td>
@@ -227,11 +269,11 @@
                 <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">Create New Part Revision</h3>
                 <form action="{{ route('parts.revisions.store', $part) }}" method="POST" class="space-y-4">
                     @csrf
-                    <x-input name="revision" label="Revision Code" placeholder="e.g. B or B.1" required />
-                    <x-textarea name="change_summary" label="Change Summary" rows="3" placeholder="Reason for new revision..." />
+                    <x-input id="new_revision_code" name="revision" label="Revision Code" placeholder="e.g. B or B.1" required />
+                    <x-textarea id="new_revision_summary" name="change_summary" label="Change Summary" rows="3" placeholder="Reason for new revision..." />
                     <div class="flex justify-end gap-2 pt-2">
-                        <x-button @click="showNewRevisionModal = false" type="button" variant="secondary">Cancel</x-button>
-                        <x-button type="submit" variant="primary">Create Revision</x-button>
+                        <x-button @click="showNewRevisionModal = false" type="button" variant="secondary" size="sm">Cancel</x-button>
+                        <x-button type="submit" variant="primary" size="sm">Create Revision</x-button>
                     </div>
                 </form>
             </div>
@@ -254,16 +296,24 @@
         </x-data-table>
     </div>
 
-    <!-- Tab 4: PPAP Vaults -->
+    <!-- Tab 4: PPAP Vaults (per-package readiness) -->
     <div x-show="mainTab === 'ppap'" x-cloak>
-        <x-data-table :headers="['Package', 'Level', 'Status', 'Readiness', 'Action']">
+        <x-data-table :headers="['Package', 'Level', 'Status', 'Elements Ready', 'Action']">
             @forelse($part->ppapPackages as $ppap)
+                @php
+                    $pkgTotal = $ppap->elements->count();
+                    $pkgDone = $ppap->elements->filter(function ($el) {
+                        $s = $el->approval_status instanceof \BackedEnum ? $el->approval_status->value : (string) $el->approval_status;
+                        return in_array($s, ['approved', 'waived'], true);
+                    })->count();
+                    $pkgPct = $pkgTotal > 0 ? (int) round(($pkgDone / $pkgTotal) * 100) : 0;
+                @endphp
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                     <td class="px-5 py-3 font-semibold">PPAP #{{ $ppap->id }}</td>
-                    <td class="px-5 py-3">Level {{ $ppap->level }}</td>
+                    <td class="px-5 py-3 font-mono text-xs">Level {{ $ppap->level }}</td>
                     <td class="px-5 py-3"><x-badge type="info">{{ $ppap->status?->value ?? $ppap->status }}</x-badge></td>
-                    <td class="px-5 py-3 font-mono text-xs">{{ $part->audit_readiness['percent'] ?? 0 }}%</td>
-                    <td class="px-5 py-3"><a href="{{ route('ppap.show', $ppap) }}" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">Open Vault</a></td>
+                    <td class="px-5 py-3 font-mono text-xs">{{ $pkgDone }}/{{ $pkgTotal }} ({{ $pkgPct }}%)</td>
+                    <td class="px-5 py-3"><a href="{{ route('ppap.show', $ppap) }}" class="text-primary-600 dark:text-primary-400 hover:underline font-medium">Open Vault</a></td>
                 </tr>
             @empty
                 <tr><td colspan="5" class="px-5 py-6 text-center text-sm text-slate-500">No PPAP packages initialized.</td></tr>
@@ -272,9 +322,17 @@
     </div>
 
     <!-- Tab 5: BOM Hierarchy & Where-Used -->
-    <div x-show="mainTab === 'bom'" x-cloak class="space-y-6">
-        <x-card header="BOM Hierarchy & Tier-3 PPAP Readiness">
+    <div x-show="mainTab === 'bom'" x-cloak class="space-y-4">
+        <x-card header="BOM Hierarchy & Tier-3 PPAP Readiness" :compact="true">
             @if($latestRevision)
+                <x-slot:actions>
+                    @if($canManageBom)
+                        <x-button variant="primary" size="sm" x-on:click="$dispatch('open-modal', 'add-bom-modal')">
+                            + Add Child Part
+                        </x-button>
+                    @endif
+                </x-slot:actions>
+
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
                     <div class="text-sm text-slate-700 dark:text-slate-300">
                         Revision <span class="font-mono font-semibold">{{ $latestRevision->revision }}</span>:
@@ -285,18 +343,21 @@
                             <x-badge type="success" class="ml-2">Ready</x-badge>
                         @endif
                     </div>
-                    <div class="w-48 bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
-                        <div class="h-2.5 rounded-full {{ $bomReadiness['percent'] >= 100 ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ $bomReadiness['percent'] }}%"></div>
+                    <div class="w-48 bg-slate-200 dark:bg-slate-700 rounded-full h-2 overflow-hidden">
+                        <div class="h-2 rounded-full {{ $bomReadiness['percent'] >= 100 ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ $bomReadiness['percent'] }}%"></div>
                     </div>
                 </div>
 
                 <x-data-table :headers="['Child Part #', 'Name', 'Sourcing', 'Qty', 'PPAP Status', 'Required', 'Actions']">
                     @forelse($latestRevision->bomItems as $item)
-                        @php $childStatus = $item->childPpapStatus(); @endphp
+                        @php
+                            $childStatus = $item->childPpapStatus();
+                            $childPpap = $item->resolvedChildPpap();
+                        @endphp
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                             <td class="px-5 py-3 font-mono font-semibold">
                                 @if($item->childPart)
-                                    <a href="{{ route('parts.show', $item->childPart) }}" class="text-blue-600 dark:text-blue-400 hover:underline">{{ $item->childPart->part_number }}</a>
+                                    <a href="{{ route('parts.show', $item->childPart) }}" class="text-primary-600 dark:text-primary-400 hover:underline">{{ $item->childPart->part_number }}</a>
                                 @else
                                     #{{ $item->child_part_id }}
                                 @endif
@@ -314,68 +375,43 @@
                                 @endif
                             </td>
                             <td class="px-5 py-3 text-xs">
-                                @if($item->is_ppap_required)
-                                    <x-badge type="info">Required</x-badge>
-                                @else
-                                    <x-badge type="neutral">Optional</x-badge>
-                                @endif
+                                <x-badge :type="$item->is_ppap_required ? 'info' : 'neutral'">
+                                    {{ $item->is_ppap_required ? 'Required' : 'Optional' }}
+                                </x-badge>
                             </td>
                             <td class="px-5 py-3 text-xs whitespace-nowrap">
-                                @if(auth()->user()?->isAdmin() || auth()->user()?->hasAnyRole(['engineering', 'quality_engineer']))
-                                    <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-3">
+                                    @if($childPpap)
+                                        <a href="{{ route('ppap.show', $childPpap) }}" class="font-medium text-primary-600 dark:text-primary-400 hover:underline">Open PPAP</a>
+                                    @endif
+                                    @if($canManageBom)
                                         <form action="{{ route('parts.bom.update', [$part, $latestRevision, $item]) }}" method="POST">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="is_ppap_required" value="{{ $item->is_ppap_required ? 0 : 1 }}">
-                                            <button type="submit" class="text-blue-600 dark:text-blue-400 hover:underline">
-                                                {{ $item->is_ppap_required ? 'Mark Optional' : 'Mark Required' }}
+                                            <button type="submit" class="text-slate-600 dark:text-slate-300 hover:underline">
+                                                {{ $item->is_ppap_required ? 'Make Optional' : 'Make Required' }}
                                             </button>
                                         </form>
-                                        <form action="{{ route('parts.bom.destroy', [$part, $latestRevision, $item]) }}" method="POST">
+                                        <form action="{{ route('parts.bom.destroy', [$part, $latestRevision, $item]) }}" method="POST" onsubmit="return confirm('Remove this child part from the BOM?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-rose-600 dark:text-rose-400 hover:underline">Remove</button>
                                         </form>
-                                    </div>
-                                @else
-                                    <span class="text-slate-400">—</span>
-                                @endif
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="px-5 py-6 text-center text-sm text-slate-500">No BOM child parts linked to this revision yet.</td></tr>
                     @endforelse
                 </x-data-table>
-
-                @if(auth()->user()?->isAdmin() || auth()->user()?->hasAnyRole(['engineering', 'quality_engineer']))
-                    <form action="{{ route('parts.bom.store', [$part, $latestRevision]) }}" method="POST" class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-                        @csrf
-                        <div class="md:col-span-2">
-                            <x-select id="bom_child_part_id" name="child_part_id" label="Add Child Part" required>
-                                <option value="">Select Part</option>
-                                @foreach($availableChildParts as $candidate)
-                                    <option value="{{ $candidate->id }}">{{ $candidate->part_number }} - {{ $candidate->name }}</option>
-                                @endforeach
-                            </x-select>
-                        </div>
-                        <x-input id="bom_quantity" name="quantity" type="number" step="0.01" min="0.01" label="Qty" value="1" />
-                        <x-input id="bom_unit" name="unit" label="Unit" value="ea" />
-                        <x-select id="bom_sourcing_type" name="sourcing_type" label="Sourcing">
-                            <option value="purchased">Purchased (Tier-3)</option>
-                            <option value="in_house">In-House</option>
-                            <option value="assembly">Assembly</option>
-                        </x-select>
-                        <div>
-                            <x-button variant="primary" type="submit" size="sm" class="w-full">Add to BOM</x-button>
-                        </div>
-                    </form>
-                @endif
             @else
                 <p class="text-sm text-slate-500">Create a Part Revision before linking BOM child parts.</p>
             @endif
         </x-card>
 
-        <x-card header="Where Used (Parent Assemblies)">
+        <x-card header="Where Used (Parent Assemblies)" :compact="true">
             <x-data-table :headers="['Parent Part #', 'Parent Name', 'Parent Revision', 'Qty', 'Sourcing']">
                 @forelse($part->usedInBomItems as $usage)
                     @php
@@ -385,7 +421,7 @@
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                         <td class="px-5 py-3 font-mono font-semibold">
                             @if($parentPart)
-                                <a href="{{ route('parts.show', $parentPart) }}" class="text-blue-600 dark:text-blue-400 hover:underline">{{ $parentPart->part_number }}</a>
+                                <a href="{{ route('parts.show', $parentPart) }}" class="text-primary-600 dark:text-primary-400 hover:underline">{{ $parentPart->part_number }}</a>
                             @else
                                 —
                             @endif
@@ -402,4 +438,36 @@
         </x-card>
     </div>
 </div>
+
+@if($latestRevision && $canManageBom)
+    <x-modal name="add-bom-modal" title="Add Child Part to BOM (Rev {{ $latestRevision->revision }})">
+        <form action="{{ route('parts.bom.store', [$part, $latestRevision]) }}" method="POST" class="p-6 space-y-4">
+            @csrf
+            <x-select id="bom_child_part_id" name="child_part_id" label="Child Part" required>
+                <option value="">Select Part</option>
+                @foreach($availableChildParts as $candidate)
+                    <option value="{{ $candidate->id }}">{{ $candidate->part_number }} — {{ $candidate->name }}</option>
+                @endforeach
+            </x-select>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <x-input id="bom_quantity" name="quantity" type="number" step="0.01" min="0.01" label="Quantity" value="1" required />
+                <x-input id="bom_unit" name="unit" label="Unit" value="ea" />
+                <x-select id="bom_sourcing_type" name="sourcing_type" label="Sourcing Type">
+                    <option value="purchased">Purchased (Tier-3)</option>
+                    <option value="in_house">In-House</option>
+                    <option value="assembly">Assembly</option>
+                </x-select>
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                <input type="hidden" name="is_ppap_required" value="0">
+                <input type="checkbox" name="is_ppap_required" value="1" checked class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                <span>Require child PPAP approval before parent release</span>
+            </label>
+            <div class="pt-4 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-700">
+                <x-button type="button" variant="secondary" size="sm" x-on:click="$dispatch('close-modal', 'add-bom-modal')">Cancel</x-button>
+                <x-button type="submit" variant="primary" size="sm">Add to BOM</x-button>
+            </div>
+        </form>
+    </x-modal>
+@endif
 @endsection

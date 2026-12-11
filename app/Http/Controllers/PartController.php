@@ -137,6 +137,10 @@ class PartController extends Controller
             ? $releaseControlService->canReleaseRevision($latestRevision)
             : ['can_release' => false, 'blockers' => ['No part revision record found.']];
 
+        $structuredBlockers = $latestRevision
+            ? $releaseControlService->getStructuredBlockers($latestRevision)
+            : [['message' => 'No part revision record found.', 'category' => 'revision', 'action_url' => '#', 'action_label' => 'Create Revision']];
+
         $dependencyGraph->syncPartChain($part);
         $traceabilityGraph = $dependencyGraph->getDownstreamGraph('Part', $part->id);
 
@@ -144,6 +148,7 @@ class PartController extends Controller
             'part',
             'latestRevision',
             'releaseReadiness',
+            'structuredBlockers',
             'traceabilityGraph',
             'bomReadiness',
             'availableChildParts'
