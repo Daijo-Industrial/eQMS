@@ -9,24 +9,20 @@
     $totalElements = $elements->count() > 0 ? $elements->count() : 18;
     
     $fulfilledCount = 0;
+    $approvedCount = 0;
     $missingCount = 0;
     $nativeCount = 0;
     $expiredCertsCount = 0;
     $expiringSoonCount = 0;
 
     foreach ($elements as $el) {
-        $name = strtolower($el->element_name);
         $hasFiles = $el->files->count() > 0 || !empty($el->file_path);
         $statusStr = $el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status;
         $isApproved = $statusStr === 'approved';
         $isWaived = $el->isWaived();
 
-        $hasNative = false;
-        if (str_contains($name, 'design record') && $part?->drawings?->count() > 0) $hasNative = true;
-        elseif (str_contains($name, 'dfmea') && $part?->dfmeas?->count() > 0) $hasNative = true;
-        elseif (str_contains($name, 'process flow') && $part?->processFlows?->count() > 0) $hasNative = true;
-        elseif (str_contains($name, 'pfmea') && $part?->pfmeas?->count() > 0) $hasNative = true;
-        elseif (str_contains($name, 'control plan') && $part?->controlPlans?->count() > 0) $hasNative = true;
+        $nativeArtifact = $el->resolveNativeArtifact($part);
+        $hasNative = $nativeArtifact !== null;
 
         if ($hasNative) $nativeCount++;
 
@@ -36,6 +32,10 @@
             $missingCount++;
         }
 
+        if ($isApproved || $isWaived) {
+            $approvedCount++;
+        }
+
         foreach ($el->files as $f) {
             if ($f->is_expired) $expiredCertsCount++;
             elseif ($f->expires_soon) $expiringSoonCount++;
@@ -43,6 +43,7 @@
     }
 
     $readinessPercent = $totalElements > 0 ? round(($fulfilledCount / $totalElements) * 100) : 0;
+    $approvedPercent = $totalElements > 0 ? round(($approvedCount / $totalElements) * 100) : 0;
 @endphp
 
 <div x-data="{ 
@@ -164,10 +165,13 @@
                     </dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Readiness Score</dt>
-                    <dd class="mt-1 text-sm font-mono font-bold {{ $readinessPercent === 100 ? 'text-emerald-600 dark:text-emerald-400' : ($readinessPercent >= 50 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400') }}">
+                    <dt class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Docs Present / Approved</dt>
+                    <dd class="mt-1 text-sm font-mono font-bold {{ $readinessPercent === 100 ? 'text-emerald-600 dark:text-emerald-400' : ($readinessPercent >= 50 ? 'text-primary-600 dark:text-primary-400' : 'text-rose-600 dark:text-rose-400') }}">
                         {{ $fulfilledCount }}/{{ $totalElements }} ({{ $readinessPercent }}%)
                     </dd>
+                    <div class="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        Approved: {{ $approvedCount }}/{{ $totalElements }} ({{ $approvedPercent }}%)
+                    </div>
                 </div>
                 <div>
                     <dt class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Certs Status</dt>
@@ -248,31 +252,11 @@
                         $isApproved = $statusVal === 'approved';
                         $isWaived = $element->isWaived();
 
-                        $hasNative = false;
-                        $nativeRoute = null;
-                        $nativeLabel = null;
-
-                        if (str_contains($elName, 'design record') && $part?->drawings?->first()) {
-                            $hasNative = true;
-                            $nativeRoute = route('drawings.show', $part->drawings->first());
-                            $nativeLabel = 'Drawing: ' . $part->drawings->first()->drawing_number;
-                        } elseif (str_contains($elName, 'dfmea') && $part?->dfmeas?->first()) {
-                            $hasNative = true;
-                            $nativeRoute = route('dfmea.show', $part->dfmeas->first());
-                            $nativeLabel = 'DFMEA: ' . $part->dfmeas->first()->title;
-                        } elseif (str_contains($elName, 'process flow') && $part?->processFlows?->first()) {
-                            $hasNative = true;
-                            $nativeRoute = route('process-flows.show', $part->processFlows->first());
-                            $nativeLabel = 'Process Flow';
-                        } elseif (str_contains($elName, 'pfmea') && $part?->pfmeas?->first()) {
-                            $hasNative = true;
-                            $nativeRoute = route('pfmea.show', $part->pfmeas->first());
-                            $nativeLabel = 'PFMEA: ' . $part->pfmeas->first()->title;
-                        } elseif (str_contains($elName, 'control plan') && $part?->controlPlans?->first()) {
-                            $hasNative = true;
-                            $nativeRoute = route('control-plans.show', $part->controlPlans->first());
-                            $nativeLabel = 'Control Plan';
-                        }
+                        $nativeArtifact = $element->resolveNativeArtifact($part);
+                        $hasNative = $nativeArtifact !== null;
+                        $nativeState = $nativeArtifact['state'] ?? null;
+                        $nativeRoute = $nativeArtifact['route'] ?? null;
+                        $nativeLabel = $nativeArtifact['label'] ?? null;
 
                         $isFulfilled = $hasFiles || $isApproved || $isWaived || $hasNative;
                         $isMissing = !$isFulfilled;
@@ -370,8 +354,10 @@
                                 <x-badge type="info">N/A / Waived</x-badge>
                             @elseif($hasFiles)
                                 <x-badge type="info">File Attached</x-badge>
-                            @elseif($hasNative)
+                            @elseif($hasNative && $nativeState === 'ready')
                                 <x-badge type="success">Native Ready</x-badge>
+                            @elseif($hasNative)
+                                <x-badge type="warning">Native (Draft)</x-badge>
                             @else
                                 <span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
                                     Missing

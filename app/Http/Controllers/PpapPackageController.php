@@ -136,6 +136,7 @@ class PpapPackageController extends Controller
             'part.processFlows', 
             'part.controlPlans', 
             'part.workInstructions', 
+            'part.changeRequests',
             'part.supplier', 
             'owner', 
             'elements.reviewer',

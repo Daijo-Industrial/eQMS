@@ -209,33 +209,33 @@ class Part extends Model
         $total = $elements->count() > 0 ? $elements->count() : 18;
 
         $fulfilled = 0;
+        $approvedCount = 0;
         foreach ($elements as $el) {
-            $name = strtolower($el->element_name);
             $hasFile = !empty($el->file_path) || ($el->relationLoaded('files') ? $el->files->count() > 0 : $el->files()->count() > 0);
             $isApproved = ($el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status) === 'approved';
             $isWaived = $el->isWaived();
-            
-            // Check native eQMS modules
-            $hasNative = false;
-            if (str_contains($name, 'design record') && $this->drawings?->count() > 0) $hasNative = true;
-            elseif (str_contains($name, 'dfmea') && $this->dfmeas?->count() > 0) $hasNative = true;
-            elseif (str_contains($name, 'process flow') && $this->processFlows?->count() > 0) $hasNative = true;
-            elseif (str_contains($name, 'pfmea') && $this->pfmeas?->count() > 0) $hasNative = true;
-            elseif (str_contains($name, 'control plan') && $this->controlPlans?->count() > 0) $hasNative = true;
+            $hasNative = $el->resolveNativeArtifact($this) !== null;
 
             if ($hasFile || $isApproved || $isWaived || $hasNative) {
                 $fulfilled++;
+            }
+
+            if ($isApproved || $isWaived) {
+                $approvedCount++;
             }
         }
 
         $missingGaps = max(0, $total - $fulfilled);
         $percent = $total > 0 ? round(($fulfilled / $total) * 100) : 0;
+        $approvedPercent = $total > 0 ? round(($approvedCount / $total) * 100) : 0;
 
         return [
             'total' => $total,
             'fulfilled' => $fulfilled,
+            'approved_count' => $approvedCount,
             'missing_gaps' => $missingGaps,
             'percent' => $percent,
+            'approved_percent' => $approvedPercent,
             'package_id' => $package?->id,
         ];
     }
