@@ -114,4 +114,77 @@ class CustomerCsrProfileTest extends TestCase
         $this->assertSame('level_3', $ppap->submission_level);
         $this->assertSame('submit', $ppap->elements()->where('element_type', 'element_4')->value('requirement_type'));
     }
+
+    public function test_customer_matrix_sync_updates_draft_ppaps_without_touching_approved_and_manual_sync_route_works(): void
+    {
+        $admin = $this->makeAdmin();
+        $customer = Customer::create([
+            'name' => 'Sync OEM',
+            'code' => 'OEM-SYNC',
+            'status' => 'active',
+            'ppap_config' => ['default_submission_level' => 3],
+        ]);
+
+        $draftPart = Part::create([
+            'part_number' => 'P-SYNC-DRAFT',
+            'name' => 'Draft Sync Part',
+            'revision' => 'A',
+            'customer_id' => $customer->id,
+            'status' => 'draft',
+        ]);
+        $draftPpap = $draftPart->primary_ppap_package;
+
+        $approvedPart = Part::create([
+            'part_number' => 'P-SYNC-APP',
+            'name' => 'Approved Sync Part',
+            'revision' => 'A',
+            'customer_id' => $customer->id,
+            'status' => 'active',
+        ]);
+        $approvedPpap = $approvedPart->primary_ppap_package;
+        $approvedPpap->update(['status' => 'approved']);
+
+        // Without sync checkbox: existing draft PPAP stays submit
+        $this->actingAs($admin)
+            ->post(route('customers.ppap-config', $customer), [
+                'default_submission_level' => 3,
+                'ppap_config' => ['level_3' => [13 => 'waived']],
+            ])
+            ->assertRedirect();
+        $this->assertSame('submit', $draftPpap->elements()->where('element_type', 'element_13')->value('requirement_type'));
+
+        // With sync checkbox: draft PPAP updates to waived, approved PPAP stays untouched
+        $this->actingAs($admin)
+            ->post(route('customers.ppap-config', $customer), [
+                'default_submission_level' => 3,
+                'sync_existing_ppaps' => 1,
+                'ppap_config' => ['level_3' => [13 => 'waived']],
+            ])
+            ->assertRedirect();
+        $this->assertSame('waived', $draftPpap->elements()->where('element_type', 'element_13')->value('requirement_type'));
+        $this->assertSame('submit', $approvedPpap->elements()->where('element_type', 'element_13')->value('requirement_type'));
+
+        // Change element 14 to waived, then trigger manual Sync button on draft PPAP
+        $customer->update(['ppap_config' => ['default_submission_level' => 3, 'level_3' => [13 => 'waived', 14 => 'waived']]]);
+        $this->actingAs($admin)
+            ->post(route('ppap.sync-csr', $draftPpap))
+            ->assertRedirect();
+        $this->assertSame('waived', $draftPpap->elements()->where('element_type', 'element_14')->value('requirement_type'));
+
+        // CSR-waived elements with pending approval_status must render as N/A / Waived and count as fulfilled
+        $this->assertTrue($draftPpap->elements()->where('element_type', 'element_14')->firstOrFail()->isWaived());
+        $this->assertSame(2, $draftPart->fresh()->audit_readiness['fulfilled']);
+        $this->actingAs($admin)
+            ->get(route('ppap.show', $draftPpap))
+            ->assertOk()
+            ->assertSee('N/A / Waived', false)
+            ->assertSee('Fulfilled (2)', false);
+
+        // Manual sync refuses to overwrite approved PPAP
+        $this->actingAs($admin)
+            ->post(route('ppap.sync-csr', $approvedPpap))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame('submit', $approvedPpap->elements()->where('element_type', 'element_14')->value('requirement_type'));
+    }
 }

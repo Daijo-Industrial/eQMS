@@ -205,7 +205,7 @@ class Part extends Model
             $name = strtolower($el->element_name);
             $hasFile = !empty($el->file_path) || ($el->relationLoaded('files') ? $el->files->count() > 0 : $el->files()->count() > 0);
             $isApproved = ($el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status) === 'approved';
-            $isWaived = in_array(($el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status), ['waived', 'not_applicable']);
+            $isWaived = $el->isWaived();
             
             // Check native eQMS modules
             $hasNative = false;

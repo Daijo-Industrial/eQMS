@@ -126,8 +126,12 @@
                 </table>
             </div>
 
-            <div class="flex justify-end">
-                <x-button variant="primary" type="submit" size="sm">Save CSR Profile &amp; Matrix</x-button>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                    <input type="checkbox" name="sync_existing_ppaps" value="1" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                    <span>Apply changes to existing draft / in-review PPAPs for this customer (approved/released packages are never overwritten)</span>
+                </label>
+                <x-button variant="primary" type="submit" size="sm">Save CSR Profile & Matrix</x-button>
             </div>
         </form>
     </x-card>

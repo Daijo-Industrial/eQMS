@@ -19,7 +19,7 @@
         $hasFiles = $el->files->count() > 0 || !empty($el->file_path);
         $statusStr = $el->approval_status instanceof \App\Enums\PpapElementStatus ? $el->approval_status->value : (string)$el->approval_status;
         $isApproved = $statusStr === 'approved';
-        $isWaived = in_array($statusStr, ['waived', 'not_applicable']);
+        $isWaived = $el->isWaived();
 
         $hasNative = false;
         if (str_contains($name, 'design record') && $part?->drawings?->count() > 0) $hasNative = true;
@@ -105,6 +105,18 @@
         </x-slot:breadcrumbs>
         <x-slot:actions>
             <div class="flex items-center gap-2">
+                @php
+                    $pkgStatusVal = $ppap->status instanceof \BackedEnum ? $ppap->status->value : (string) $ppap->status;
+                    $canSyncCsr = $ppap->part?->customer
+                        && !in_array($pkgStatusVal, ['approved', 'released'], true)
+                        && (auth()->user()?->isAdmin() || auth()->user()?->hasAnyRole(['quality_engineer', 'engineering']));
+                @endphp
+                @if($canSyncCsr)
+                    <form action="{{ route('ppap.sync-csr', $ppap) }}" method="POST" class="inline">
+                        @csrf
+                        <x-button variant="secondary" type="submit" size="sm">Sync from Customer CSR</x-button>
+                    </form>
+                @endif
                 <x-button variant="secondary" class="text-xs" x-on:click="batchModalOpen = true">
                     Batch Upload PDFs
                 </x-button>
@@ -234,7 +246,7 @@
                         $hasFiles = $attachedFiles->count() > 0 || !empty($element->file_path);
                         $statusVal = $element->approval_status instanceof \App\Enums\PpapElementStatus ? $element->approval_status->value : (string)$element->approval_status;
                         $isApproved = $statusVal === 'approved';
-                        $isWaived = in_array($statusVal, ['waived', 'not_applicable']);
+                        $isWaived = $element->isWaived();
 
                         $hasNative = false;
                         $nativeRoute = null;
@@ -354,7 +366,7 @@
                                 <x-badge type="warning">In Review</x-badge>
                             @elseif($statusVal === 'rejected')
                                 <x-badge type="danger">Rejected</x-badge>
-                            @elseif(in_array($statusVal, ['not_applicable', 'waived']))
+                            @elseif($isWaived)
                                 <x-badge type="info">N/A / Waived</x-badge>
                             @elseif($hasFiles)
                                 <x-badge type="info">File Attached</x-badge>

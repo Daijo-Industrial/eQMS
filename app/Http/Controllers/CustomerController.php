@@ -111,8 +111,28 @@ class CustomerController extends Controller
 
         $customer->update(['ppap_config' => $config]);
 
-        $this->auditService->log('updated', 'Customer', $customer->id, null, 'Updated Customer PPAP / CSR configuration');
+        $syncedCount = 0;
+        if ($request->boolean('sync_existing_ppaps')) {
+            $syncableStatuses = ['draft', 'pending', 'review_required', 'under_review', 'submitted'];
+            $packages = $customer->ppapPackages()
+                ->whereIn('ppap_packages.status', $syncableStatuses)
+                ->with('elements')
+                ->get();
 
-        return back()->with('success', 'Customer PPAP Submission Matrix updated.');
+            foreach ($packages as $ppap) {
+                $ppap->initializeOrSyncElements($customer);
+                $syncedCount++;
+            }
+        }
+
+        $auditMsg = 'Updated Customer PPAP / CSR configuration'
+            .($syncedCount > 0 ? " and synced {$syncedCount} non-approved PPAP package(s)" : '');
+        $this->auditService->log('updated', 'Customer', $customer->id, null, $auditMsg);
+
+        $flash = $syncedCount > 0
+            ? "Customer PPAP Submission Matrix updated and synced to {$syncedCount} draft/in-review PPAP package(s)."
+            : 'Customer PPAP Submission Matrix updated.';
+
+        return back()->with('success', $flash);
     }
 }

@@ -76,4 +76,17 @@ class PpapElement extends Model
     {
         return $this->hasMany(PpapElementFile::class);
     }
+
+    /**
+     * Whether this element is waived by reviewer status or Customer CSR matrix.
+     */
+    public function isWaived(): bool
+    {
+        $status = $this->approval_status instanceof \BackedEnum
+            ? $this->approval_status->value
+            : (string) $this->approval_status;
+
+        return in_array($status, ['waived', 'not_applicable'], true)
+            || ($this->requirement_type ?? null) === 'waived';
+    }
 }

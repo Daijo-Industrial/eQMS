@@ -168,6 +168,32 @@ class PpapPackageController extends Controller
         return redirect()->route('ppap.index')->with('success', 'PPAP Package deleted.');
     }
 
+    public function syncCsr(PpapPackage $ppap)
+    {
+        $this->authorize('view', $ppap);
+
+        $statusVal = $ppap->status instanceof \BackedEnum ? $ppap->status->value : (string) $ppap->status;
+        if (in_array($statusVal, ['approved', 'released'], true)) {
+            return back()->with('error', 'Approved or released PPAP packages cannot be overwritten from the Customer CSR matrix.');
+        }
+
+        $customer = $ppap->part?->customer;
+        if (! $customer) {
+            return back()->with('error', 'This part has no Customer assigned to sync CSR requirements from.');
+        }
+
+        $ppap->initializeOrSyncElements($customer);
+        $this->auditService->log(
+            'csr_synced',
+            'PpapPackage',
+            $ppap->id,
+            null,
+            "Synced PPAP element requirements from Customer CSR ({$customer->name})"
+        );
+
+        return back()->with('success', "Element requirements synced from {$customer->name}'s CSR matrix.");
+    }
+
     public function manageElements(PpapPackage $ppap)
     {
         $this->authorize('view', $ppap);

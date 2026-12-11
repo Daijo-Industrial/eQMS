@@ -112,6 +112,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('ppap/element-files/{file}', [PpapPackageController::class, 'deleteElementFile'])->name('ppap.element-files.destroy');
         Route::post('ppap/{ppap}/batch-vault', [PpapPackageController::class, 'batchVaultElements'])->name('ppap.batch-vault');
         Route::post('ppap/{ppap}/submit', [PpapPackageController::class, 'submitPackage'])->name('ppap.submit');
+        Route::post('ppap/{ppap}/sync-csr', [PpapPackageController::class, 'syncCsr'])->name('ppap.sync-csr')->middleware('role:admin,quality_engineer,engineering');
         
         Route::resource('supplier-submissions', SupplierSubmissionController::class);
         Route::post('supplier-submissions/{submission}/status', [SupplierSubmissionController::class, 'updateStatus'])->name('supplier-submissions.status');

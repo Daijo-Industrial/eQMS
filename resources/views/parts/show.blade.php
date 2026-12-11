@@ -304,7 +304,7 @@
                     $pkgTotal = $ppap->elements->count();
                     $pkgDone = $ppap->elements->filter(function ($el) {
                         $s = $el->approval_status instanceof \BackedEnum ? $el->approval_status->value : (string) $el->approval_status;
-                        return in_array($s, ['approved', 'waived'], true);
+                        return $s === 'approved' || $el->isWaived();
                     })->count();
                     $pkgPct = $pkgTotal > 0 ? (int) round(($pkgDone / $pkgTotal) * 100) : 0;
                 @endphp
